@@ -4,15 +4,58 @@ import { cookies } from "next/headers";
 export const SESSION_COOKIE_NAME = "biazini_admin_session";
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
 
+function isProduction(): boolean {
+  return process.env.NODE_ENV === "production";
+}
+
 function getAuthSecret(): string {
-  return process.env.AUTH_SECRET || "dev-only-biazini-session-secret-change-in-prod";
+  const secret = process.env.AUTH_SECRET;
+  if (secret && secret.length >= 32) {
+    return secret;
+  }
+  if (isProduction()) {
+    throw new Error("AUTH_SECRET must be set (min 32 chars) in production.");
+  }
+  return "dev-only-biazini-session-secret-change-in-prod";
 }
 
 export function getAdminCredentials(): { email: string; password: string } {
+  const email = process.env.ADMIN_EMAIL;
+  const password = process.env.ADMIN_PASSWORD;
+
+  if (email && password) {
+    return { email, password };
+  }
+  if (isProduction()) {
+    throw new Error("ADMIN_EMAIL and ADMIN_PASSWORD must be set in production.");
+  }
   return {
-    email: process.env.ADMIN_EMAIL || "admin@biaziniveiculos.com.br",
-    password: process.env.ADMIN_PASSWORD || "biazini2026",
+    email: email || "admin@biaziniveiculos.com.br",
+    password: password || "biazini2026",
   };
+}
+
+function timingSafeEqualString(a: string, b: string): boolean {
+  const hashA = crypto.createHash("sha256").update(a).digest();
+  const hashB = crypto.createHash("sha256").update(b).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
+/**
+ * Verifies admin email and password using constant-time SHA-256 digest comparison.
+ */
+export function verifyAdminCredentials(email: string, password: string): { email: string } | null {
+  const expected = getAdminCredentials();
+  const emailOk = timingSafeEqualString(
+    email.trim().toLowerCase(),
+    expected.email.trim().toLowerCase()
+  );
+  const passwordOk = timingSafeEqualString(password, expected.password);
+
+  if (!emailOk || !passwordOk) {
+    return null;
+  }
+  return { email: expected.email };
 }
 
 function signPayload(payloadBase64: string): string {

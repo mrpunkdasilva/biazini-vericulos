@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerAdminSession } from "@/lib/auth";
 import { deleteVehicle, updateVehicle } from "@/lib/inventory";
-import type { UpdateVehicleInput } from "@/lib/types";
+import { validateUpdateVehicleInput } from "@/lib/validation";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -15,8 +15,13 @@ export async function PATCH(request: Request, context: RouteContext) {
 
   const { id } = await context.params;
   try {
-    const body = (await request.json()) as UpdateVehicleInput;
-    const updated = updateVehicle(id, body);
+    const body = await request.json();
+    const validation = validateUpdateVehicleInput(body);
+    if (!validation.ok) {
+      return NextResponse.json({ error: validation.error }, { status: 400 });
+    }
+
+    const updated = updateVehicle(id, validation.data);
     if (!updated) {
       return NextResponse.json({ error: "Veículo não encontrado." }, { status: 404 });
     }

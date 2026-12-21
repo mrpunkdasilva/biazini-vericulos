@@ -106,7 +106,6 @@ export function updateVehicle(id: string, patch: UpdateVehicleInput): Vehicle | 
   const current = all[index];
   const updated: Vehicle = {
     ...current,
-    ...patch,
     brand: patch.brand !== undefined ? patch.brand.trim() : current.brand,
     model: patch.model !== undefined ? patch.model.trim() : current.model,
     version: patch.version !== undefined ? patch.version.trim() : current.version,
@@ -114,6 +113,14 @@ export function updateVehicle(id: string, patch: UpdateVehicleInput): Vehicle | 
     color: patch.color !== undefined ? patch.color.trim() : current.color,
     km: patch.km !== undefined ? Number(patch.km) : current.km,
     price: patch.price !== undefined ? Number(patch.price) : current.price,
+    category: patch.category ?? current.category,
+    transmission: patch.transmission ?? current.transmission,
+    fuel: patch.fuel ?? current.fuel,
+    status: patch.status ?? current.status,
+    highlight: patch.highlight !== undefined ? patch.highlight : current.highlight,
+    description: patch.description !== undefined ? patch.description : current.description,
+    features: patch.features !== undefined ? patch.features : current.features,
+    images: patch.images !== undefined ? patch.images : current.images,
     updatedAt: new Date().toISOString(),
   };
 

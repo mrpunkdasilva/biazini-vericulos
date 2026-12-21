@@ -1,26 +1,53 @@
 import { NextResponse } from "next/server";
 import {
   createSessionToken,
-  getAdminCredentials,
   SESSION_COOKIE_NAME,
+  verifyAdminCredentials,
 } from "@/lib/auth";
+import { checkLoginRateLimit, resetLoginRateLimit } from "@/lib/rate-limit";
+
+function getClientKey(request: Request, email: string): string {
+  const forwarded = request.headers.get("x-forwarded-for") ?? "";
+  const ip = forwarded.split(",")[0]?.trim() || "local";
+  return `${ip}:${email}`;
+}
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as { email?: string; password?: string };
-    const email = (body.email ?? "").trim().toLowerCase();
-    const password = body.password ?? "";
+    const body = (await request.json()) as { email?: unknown; password?: unknown };
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password : "";
 
-    const expected = getAdminCredentials();
-    if (email !== expected.email.toLowerCase() || password !== expected.password) {
+    if (!email || !password) {
+      return NextResponse.json(
+        { error: "E-mail e senha são obrigatórios." },
+        { status: 400 }
+      );
+    }
+
+    const rateKey = getClientKey(request, email);
+    const rate = checkLoginRateLimit(rateKey);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Muitas tentativas. Aguarde antes de tentar novamente." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rate.retryAfterSeconds) },
+        }
+      );
+    }
+
+    const verified = verifyAdminCredentials(email, password);
+    if (!verified) {
       return NextResponse.json(
         { error: "E-mail ou senha inválidos." },
         { status: 401 }
       );
     }
 
-    const token = createSessionToken(expected.email);
-    const response = NextResponse.json({ ok: true, email: expected.email });
+    resetLoginRateLimit(rateKey);
+    const token = createSessionToken(verified.email);
+    const response = NextResponse.json({ ok: true, email: verified.email });
     response.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: "lax",
@@ -31,6 +58,6 @@ export async function POST(request: Request) {
 
     return response;
   } catch {
-    return NextResponse.json({ error: "Requisição inválida." }, { status: 400 });
+    return NextResponse.json({ error: "Erro ao processar login." }, { status: 400 });
   }
 }
