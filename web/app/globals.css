@@ -1,0 +1,6 @@
+@import "@opalacorp/ametista/styles.css";
+@import "tailwindcss";
+
+html {
+  scroll-behavior: smooth;
+}

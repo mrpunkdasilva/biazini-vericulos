@@ -1,0 +1,60 @@
+{
+  "nome": "Biazini Veículos",
+  "endereco": "Rua Doutor Hamilton Prado, 801 - Centro / Vila Irma, Franco da Rocha - SP, 07801-000",
+  "telefone": "+55 11 94189-5523",
+  "site": "",
+  "email": "",
+  "avaliacao": 4.8,
+  "categoria": "revenda de veículos usados",
+  "fonte": "curadoria-4p",
+  "status": "novo",
+  "tags": [
+    "sem-site",
+    "prioridade-p1",
+    "go",
+    "curadoria-2026-12",
+    "r26-w52-franco-da-rocha-veiculos"
+  ],
+  "valorEstimado": 3000,
+  "score": 18,
+  "grade": "D",
+  "scoreBreakdown": {
+    "industryMatch": 0,
+    "companySize": 10,
+    "roleFit": 0,
+    "seniority": 0,
+    "dealSize": 3,
+    "hasWebsite": 0,
+    "hasPhone": 5
+  },
+  "notas": [
+    {
+      "texto": "Curadoria 4P concluída (2026-12-21). Veredito GO (Matriz 6/6, P1). Score 18/D apenas porque DEFAULT_ICP do scorer não pontua setor automotivo (decisão 003/004). Sem site próprio (apenas NaPista/Mobiauto/Webmotors), nota 4,8 (~58 avaliações), WhatsApp válido +55 11 94189-5523 (fixo 11 4819-7611). Produto: Catálogo de estoque próprio + WhatsApp + admin enxuto (R$ 2.500–3.500).",
+      "criadoEm": "2026-12-21T12:52:00.000Z",
+      "autor": "curadoria-4p-lead"
+    }
+  ],
+  "followUps": [
+    {
+      "titulo": "WA D0 — primeira abordagem",
+      "data": "2026-12-22",
+      "status": "pendente",
+      "criadoEm": "2026-12-21T12:52:00.000Z"
+    }
+  ],
+  "camposCustomizados": {
+    "razaoSocial": "Biazini Comércio de Veículos, Motos e Caminhões Limitada",
+    "cnpj": "44.539.985/0001-01",
+    "telefoneSecundario": "+55 11 4819-7611",
+    "cepAlternativo": "07851-000 (a confirmar)",
+    "prioridade": "P1",
+    "matrizPrioridade": "6/6",
+    "veredito": "GO",
+    "produtoRecomendado": "Catálogo de estoque próprio + pré-qualificação WhatsApp + painel admin enxuto",
+    "ticketFaixa": "R$ 2.500–3.500",
+    "decisor": "a confirmar",
+    "confiancaGeral": "média/alta",
+    "fontes": "Serasa Experian; Mobiauto; NaPista; Webmotors; IBGE Cidades (2026-12-21)",
+    "spec": "projects/biazini-veiculos/spec/4p-software.md"
+  }
+}
