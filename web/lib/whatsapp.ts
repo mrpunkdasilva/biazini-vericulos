@@ -1,3 +1,5 @@
+import { formatPriceBRL } from "@/lib/format";
+
 export const STORE_WHATSAPP_NUMBER = "5511941895523";
 
 /**
@@ -5,6 +7,27 @@ export const STORE_WHATSAPP_NUMBER = "5511941895523";
  */
 export function buildWhatsAppUrl(message: string): string {
   return `https://wa.me/${STORE_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+}
+
+/**
+ * Formats a vehicle inquiry message for direct WhatsApp conversion.
+ */
+export function buildVehicleInquiryMessage(params: {
+  brand: string;
+  model: string;
+  year: string;
+  price: number;
+  slug?: string;
+}): string {
+  const priceText = formatPriceBRL(params.price);
+  const linkLine = params.slug
+    ? `\nLink: https://biaziniveiculos.com.br/estoque/${params.slug}`
+    : "";
+
+  return (
+    `Olá, Biazini Veículos! Vi o ${params.brand} ${params.model} ${params.year} (${priceText}) no site ` +
+    `e gostaria de mais informações sobre disponibilidade e condições.${linkLine}`
+  );
 }
 
 /**

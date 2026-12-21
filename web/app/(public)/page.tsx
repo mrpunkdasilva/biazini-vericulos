@@ -87,18 +87,16 @@ export default function HomePage() {
             </Text>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <ButtonLink href="#simulacao" variant="primary" size="lg">
-                Simular financiamento ou troca
+              <ButtonLink href="/estoque" variant="primary" size="lg">
+                Ver estoque disponível
               </ButtonLink>
               <ButtonLink
-                href={GENERAL_WHATSAPP_URL}
-                target="_blank"
-                rel="noopener noreferrer"
+                href="#simulacao"
                 variant="secondary"
                 size="lg"
                 startIcon={<MessageCircle className="h-4 w-4 text-red-400" aria-hidden="true" />}
               >
-                Chamar no WhatsApp agora
+                Simular financiamento ou troca
               </ButtonLink>
             </div>
 

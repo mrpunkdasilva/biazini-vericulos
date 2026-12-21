@@ -26,19 +26,19 @@ export function Header() {
           aria-label="Navegação principal"
           className="hidden items-center gap-6 text-sm font-medium text-zinc-300 md:flex"
         >
-          <a href="#como-funciona" className="transition hover:text-white">
+          <a href="/estoque" className="transition hover:text-white">
+            Estoque
+          </a>
+          <a href="/#como-funciona" className="transition hover:text-white">
             Como funciona
           </a>
-          <a href="#simulacao" className="transition hover:text-white">
+          <a href="/#simulacao" className="transition hover:text-white">
             Simulação
           </a>
-          <a href="#avaliacoes" className="transition hover:text-white">
-            Avaliações
-          </a>
-          <a href="#duvidas" className="transition hover:text-white">
+          <a href="/#duvidas" className="transition hover:text-white">
             Dúvidas
           </a>
-          <a href="#localizacao" className="transition hover:text-white">
+          <a href="/#localizacao" className="transition hover:text-white">
             Localização
           </a>
         </nav>
