@@ -1,6 +1,7 @@
 import type {
   CreateVehicleInput,
   UpdateVehicleInput,
+  UserRole,
   VehicleCategory,
   VehicleFuel,
   VehicleStatus,
@@ -214,6 +215,100 @@ export function validateUpdateVehicleInput(
     const val = asTrimmedString(input.description, 1000);
     if (val === null) return { ok: false, error: "Descrição inválida." };
     data.description = val || undefined;
+  }
+
+  return { ok: true, data };
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ALLOWED_ROLES: readonly UserRole[] = ["admin", "vendedor"];
+
+export function validateCreateUserInput(
+  raw: unknown
+):
+  | { ok: true; data: { name: string; email: string; password: string; role: UserRole } }
+  | { ok: false; error: string } {
+  if (!raw || typeof raw !== "object") {
+    return { ok: false, error: "Payload inválido." };
+  }
+
+  const input = raw as Record<string, unknown>;
+  const name = asTrimmedString(input.name, 80);
+  const emailRaw = asTrimmedString(input.email, 120);
+  const password = typeof input.password === "string" ? input.password : "";
+  const role = (input.role ?? "vendedor") as UserRole;
+
+  if (!name || name.length < 2) {
+    return { ok: false, error: "Informe o nome completo (mínimo 2 caracteres)." };
+  }
+  if (!emailRaw || !EMAIL_PATTERN.test(emailRaw)) {
+    return { ok: false, error: "Informe um e-mail válido." };
+  }
+  if (password.length < 8 || password.length > 128) {
+    return { ok: false, error: "A senha deve ter entre 8 e 128 caracteres." };
+  }
+  if (!ALLOWED_ROLES.includes(role)) {
+    return { ok: false, error: "Perfil inválido." };
+  }
+
+  return {
+    ok: true,
+    data: {
+      name,
+      email: emailRaw.toLowerCase(),
+      password,
+      role,
+    },
+  };
+}
+
+export function validateUpdateUserInput(
+  raw: unknown
+):
+  | {
+      ok: true;
+      data: { name?: string; active?: boolean; password?: string; role?: UserRole };
+    }
+  | { ok: false; error: string } {
+  if (!raw || typeof raw !== "object") {
+    return { ok: false, error: "Payload inválido." };
+  }
+
+  const input = raw as Record<string, unknown>;
+  const data: { name?: string; active?: boolean; password?: string; role?: UserRole } = {};
+
+  if (input.name !== undefined) {
+    const name = asTrimmedString(input.name, 80);
+    if (!name || name.length < 2) {
+      return { ok: false, error: "Nome inválido." };
+    }
+    data.name = name;
+  }
+  if (input.active !== undefined) {
+    if (typeof input.active !== "boolean") {
+      return { ok: false, error: "Status ativo inválido." };
+    }
+    data.active = input.active;
+  }
+  if (input.password !== undefined) {
+    if (
+      typeof input.password !== "string" ||
+      input.password.length < 8 ||
+      input.password.length > 128
+    ) {
+      return { ok: false, error: "A nova senha deve ter entre 8 e 128 caracteres." };
+    }
+    data.password = input.password;
+  }
+  if (input.role !== undefined) {
+    if (!ALLOWED_ROLES.includes(input.role as UserRole)) {
+      return { ok: false, error: "Perfil inválido." };
+    }
+    data.role = input.role as UserRole;
+  }
+
+  if (Object.keys(data).length === 0) {
+    return { ok: false, error: "Nenhum campo informado para atualização." };
   }
 
   return { ok: true, data };

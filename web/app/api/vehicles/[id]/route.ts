@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getServerAdminSession } from "@/lib/auth";
+import { getServerSession } from "@/lib/auth";
 import { deleteVehicle, updateVehicle } from "@/lib/inventory";
 import { validateUpdateVehicleInput } from "@/lib/validation";
 
@@ -8,7 +8,7 @@ interface RouteContext {
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
-  const session = await getServerAdminSession();
+  const session = await getServerSession();
   if (!session) {
     return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
   }
@@ -19,6 +19,17 @@ export async function PATCH(request: Request, context: RouteContext) {
     const validation = validateUpdateVehicleInput(body);
     if (!validation.ok) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
+    }
+
+    // Sellers can only update vehicle negotiation status at the counter.
+    if (session.role !== "admin") {
+      const patchKeys = Object.keys(validation.data);
+      if (patchKeys.length !== 1 || patchKeys[0] !== "status") {
+        return NextResponse.json(
+          { error: "Vendedores só podem atualizar o status do veículo." },
+          { status: 403 }
+        );
+      }
     }
 
     const updated = updateVehicle(id, validation.data);
@@ -32,9 +43,12 @@ export async function PATCH(request: Request, context: RouteContext) {
 }
 
 export async function DELETE(_request: Request, context: RouteContext) {
-  const session = await getServerAdminSession();
+  const session = await getServerSession();
   if (!session) {
     return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
+  }
+  if (session.role !== "admin") {
+    return NextResponse.json({ error: "Acesso restrito ao administrador." }, { status: 403 });
   }
 
   const { id } = await context.params;

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getServerAdminSession } from "@/lib/auth";
+import { getServerSession } from "@/lib/auth";
 import {
   getCloudinaryConfig,
   uploadImageToCloudinary,
@@ -7,9 +7,12 @@ import {
 } from "@/lib/cloudinary";
 
 export async function POST(request: Request) {
-  const session = await getServerAdminSession();
+  const session = await getServerSession();
   if (!session) {
     return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
+  }
+  if (session.role !== "admin") {
+    return NextResponse.json({ error: "Acesso restrito ao administrador." }, { status: 403 });
   }
 
   if (!getCloudinaryConfig()) {

@@ -4,6 +4,21 @@ export type VehicleFuel = "Flex" | "Diesel" | "Gasolina" | "Elétrico";
 export type VehicleStatus = "disponivel" | "reservado" | "vendido";
 export type PriceRangeKey = "all" | "up-to-55k" | "55k-to-80k" | "above-80k";
 
+export type UserRole = "admin" | "vendedor";
+
+export interface AppUser {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  passwordHash: string;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PublicUser = Omit<AppUser, "passwordHash">;
+
 export interface Vehicle {
   id: string;
   slug: string;

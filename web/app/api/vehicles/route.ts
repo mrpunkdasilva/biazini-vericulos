@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getServerAdminSession } from "@/lib/auth";
+import { getServerSession } from "@/lib/auth";
 import { createVehicle, listVehicles } from "@/lib/inventory";
 import { validateCreateVehicleInput } from "@/lib/validation";
 
@@ -8,7 +8,7 @@ export async function GET(request: Request) {
   const includeAll = searchParams.get("all") === "1";
 
   if (includeAll) {
-    const session = await getServerAdminSession();
+    const session = await getServerSession();
     if (!session) {
       return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
     }
@@ -19,9 +19,12 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const session = await getServerAdminSession();
+  const session = await getServerSession();
   if (!session) {
     return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
+  }
+  if (session.role !== "admin") {
+    return NextResponse.json({ error: "Acesso restrito ao administrador." }, { status: 403 });
   }
 
   try {

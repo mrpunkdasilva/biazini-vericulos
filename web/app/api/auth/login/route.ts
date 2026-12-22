@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import {
   createSessionToken,
   SESSION_COOKIE_NAME,
-  verifyAdminCredentials,
+  verifyUserCredentials,
 } from "@/lib/auth";
 import { checkLoginRateLimit, resetLoginRateLimit } from "@/lib/rate-limit";
 
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const verified = verifyAdminCredentials(email, password);
+    const verified = verifyUserCredentials(email, password);
     if (!verified) {
       return NextResponse.json(
         { error: "E-mail ou senha inválidos." },
@@ -47,8 +47,13 @@ export async function POST(request: Request) {
 
     resetLoginRateLimit(rateKey);
     const userAgent = request.headers.get("user-agent") ?? undefined;
-    const token = createSessionToken(verified.email, userAgent);
-    const response = NextResponse.json({ ok: true, email: verified.email });
+    const token = createSessionToken(verified, userAgent);
+    const response = NextResponse.json({
+      ok: true,
+      email: verified.email,
+      name: verified.name,
+      role: verified.role,
+    });
     response.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: "lax",

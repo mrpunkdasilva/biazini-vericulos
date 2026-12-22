@@ -5,10 +5,18 @@ import crypto from "node:crypto";
 const rootDir = process.cwd();
 const envPath = path.join(rootDir, ".env.local");
 const inventoryPath = path.join(rootDir, "data", "inventory.json");
+const usersPath = path.join(rootDir, "data", "users.json");
 
 const DEFAULT_ADMIN_EMAIL = "admin@biaziniveiculos.com.br";
-const WEAK_PASSWORDS = new Set(["biazini2026", "admin", "123456", "change-me-in-production"]);
+const DEFAULT_SELLER_EMAIL = "vendedor@biaziniveiculos.com.br";
+const WEAK_PASSWORDS = new Set(["biazini2026", "admin", "123456", "vendedor", "change-me-in-production"]);
 const ROTATE_PASSWORD = process.argv.includes("--rotate-password");
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = crypto.scryptSync(password, salt, 64).toString("hex");
+  return `${salt}:${derived}`;
+}
 
 /**
  * Generates a cryptographically strong 18-character password guaranteed to include
@@ -64,14 +72,34 @@ if (!envMap.has("ADMIN_EMAIL")) {
   envMap.set("ADMIN_EMAIL", DEFAULT_ADMIN_EMAIL);
 }
 
-const currentPass = envMap.get("ADMIN_PASSWORD") ?? "";
-const needsStrongPass =
-  ROTATE_PASSWORD || !currentPass || WEAK_PASSWORDS.has(currentPass) || currentPass.length < 12;
+const currentAdminPass = envMap.get("ADMIN_PASSWORD") ?? "";
+const needsStrongAdminPass =
+  ROTATE_PASSWORD ||
+  !currentAdminPass ||
+  WEAK_PASSWORDS.has(currentAdminPass) ||
+  currentAdminPass.length < 12;
 
-let generatedPassword = null;
-if (needsStrongPass) {
-  generatedPassword = generateStrongPassword(18);
-  envMap.set("ADMIN_PASSWORD", generatedPassword);
+let generatedAdminPassword = null;
+if (needsStrongAdminPass) {
+  generatedAdminPassword = generateStrongPassword(18);
+  envMap.set("ADMIN_PASSWORD", generatedAdminPassword);
+}
+
+if (!envMap.has("SELLER_EMAIL")) {
+  envMap.set("SELLER_EMAIL", DEFAULT_SELLER_EMAIL);
+}
+
+const currentSellerPass = envMap.get("SELLER_PASSWORD") ?? "";
+const needsStrongSellerPass =
+  ROTATE_PASSWORD ||
+  !currentSellerPass ||
+  WEAK_PASSWORDS.has(currentSellerPass) ||
+  currentSellerPass.length < 12;
+
+let generatedSellerPassword = null;
+if (needsStrongSellerPass) {
+  generatedSellerPassword = generateStrongPassword(18);
+  envMap.set("SELLER_PASSWORD", generatedSellerPassword);
 }
 
 if (!envMap.get("AUTH_SECRET") || envMap.get("AUTH_SECRET").length < 32) {
@@ -223,11 +251,81 @@ if (!fs.existsSync(inventoryPath)) {
   console.log("data/inventory.json already exists (kept unchanged).");
 }
 
-console.log("\nLocal admin login ready:");
-console.log("  URL:   http://localhost:3101/admin/login");
-console.log(`  Email: ${envMap.get("ADMIN_EMAIL")}`);
-if (generatedPassword) {
-  console.log(`  Pass:  ${generatedPassword}  (new strong password saved to .env.local)`);
+// Seed or synchronize default admin and seller accounts into data/users.json
+let existingUsers = [];
+if (fs.existsSync(usersPath)) {
+  try {
+    existingUsers = JSON.parse(fs.readFileSync(usersPath, "utf-8"));
+  } catch {
+    existingUsers = [];
+  }
+}
+
+const nowIso = new Date().toISOString();
+const adminEmail = (envMap.get("ADMIN_EMAIL") ?? DEFAULT_ADMIN_EMAIL).trim().toLowerCase();
+const adminPassword = envMap.get("ADMIN_PASSWORD") ?? "";
+const sellerEmail = (envMap.get("SELLER_EMAIL") ?? DEFAULT_SELLER_EMAIL).trim().toLowerCase();
+const sellerPassword = envMap.get("SELLER_PASSWORD") ?? "";
+
+function upsertSeedUser(users, { id, name, email, role, password }) {
+  const index = users.findIndex((u) => u.email.toLowerCase() === email.toLowerCase());
+  if (index === -1) {
+    users.push({
+      id,
+      name,
+      email,
+      role,
+      passwordHash: hashPassword(password),
+      active: true,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    });
+    return;
+  }
+  users[index] = {
+    ...users[index],
+    name: users[index].name || name,
+    role,
+    passwordHash: hashPassword(password),
+    active: true,
+    updatedAt: nowIso,
+  };
+}
+
+upsertSeedUser(existingUsers, {
+  id: "usr-admin-root",
+  name: "Gestão Biazini",
+  email: adminEmail,
+  role: "admin",
+  password: adminPassword,
+});
+
+upsertSeedUser(existingUsers, {
+  id: "usr-vendedor-padrao",
+  name: "Vendedor Balcão",
+  email: sellerEmail,
+  role: "vendedor",
+  password: sellerPassword,
+});
+
+fs.mkdirSync(path.dirname(usersPath), { recursive: true });
+fs.writeFileSync(usersPath, JSON.stringify(existingUsers, null, 2), {
+  encoding: "utf-8",
+  mode: 0o600,
+});
+console.log(`Seeded/synced ${existingUsers.length} user(s) into data/users.json.`);
+
+console.log("\nLocal backoffice accounts ready:");
+console.log("  URL:         http://localhost:3101/admin/login");
+console.log(`  Admin Email: ${adminEmail}`);
+if (generatedAdminPassword) {
+  console.log(`  Admin Pass:  ${generatedAdminPassword}  (new strong password saved to .env.local)`);
 } else {
-  console.log("  Pass:  (kept existing strong password in .env.local; pass --rotate-password to regenerate)");
+  console.log("  Admin Pass:  (kept existing strong password in .env.local; pass --rotate-password to regenerate)");
+}
+console.log(`  Seller Email:${sellerEmail}`);
+if (generatedSellerPassword) {
+  console.log(`  Seller Pass: ${generatedSellerPassword}  (new strong password saved to .env.local)`);
+} else {
+  console.log("  Seller Pass: (kept existing strong password in .env.local; pass --rotate-password to regenerate)");
 }
