@@ -3,35 +3,50 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeftIcon,
-  Aside,
+  Alert,
+  AppShell,
   Badge,
+  BarList,
   Box,
   Button,
   ButtonLink,
   Card,
   CarIcon,
+  Chart,
   CheckCircleIcon,
-  CloseIcon,
+  ConfirmDialog,
   CurrencyInput,
+  DataTable,
+  type DataTableColumn,
   DescriptionDetails,
   DescriptionList,
   DescriptionTerm,
   DollarSignIcon,
+  Drawer,
+  EditIcon,
   ExternalLinkIcon,
+  EyeIcon,
   Heading,
   Input,
+  KpiGrid,
+  type KpiItem,
   LayoutGridIcon,
   LogOutIcon,
+  PageHeader,
   PlusIcon,
   SearchIcon,
+  SegmentedControl,
   Select,
   ShieldCheckIcon,
+  SidebarNav,
   Span,
   Text,
   TrashIcon,
+  TrendingUpIcon,
+  useToast,
 } from "@opalacorp/ametista";
 import { BrandBadge } from "@/components/brand-badge";
+import { calculateFinancingEstimate } from "@/lib/financing";
 import { formatKm, formatPriceBRL } from "@/lib/format";
 import type {
   Vehicle,
@@ -41,7 +56,7 @@ import type {
   VehicleTransmission,
 } from "@/lib/types";
 
-type AdminTab = "overview" | "inventory" | "form" | "detail";
+type AdminSection = "overview" | "inventory" | "form";
 
 const CATEGORIES: readonly VehicleCategory[] = ["Hatch", "Sedan", "SUV", "Utilitário"];
 
@@ -51,7 +66,7 @@ const STATUS_LABELS: Record<VehicleStatus, string> = {
   vendido: "Vendido",
 };
 
-const STATUS_BADGE_TONE: Record<VehicleStatus, "success" | "warning" | "neutral"> = {
+const STATUS_TONES: Record<VehicleStatus, "success" | "warning" | "neutral"> = {
   disponivel: "success",
   reservado: "warning",
   vendido: "neutral",
@@ -65,24 +80,22 @@ export function AdminDashboard({
   adminEmail: string;
 }) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+  const { toast } = useToast();
+
+  const [section, setSection] = useState<AdminSection>("overview");
   const [vehicles, setVehicles] = useState<Vehicle[]>(initialVehicles);
-  const [statusFilter, setStatusFilter] = useState<"todos" | VehicleStatus>("todos");
+  const [statusFilter, setStatusFilter] = useState<string>("todos");
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
-    null
-  );
+
+  // Inspection drawer & delete confirmation modal
+  const [inspectedId, setInspectedId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Vehicle | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
 
-  const selectedVehicle = useMemo(
-    () => vehicles.find((v) => v.id === selectedVehicleId) ?? null,
-    [vehicles, selectedVehicleId]
-  );
-
-  // Form state (used for both create and edit)
+  // Create / Edit form state
   const [brand, setBrand] = useState("");
   const [model, setModel] = useState("");
   const [version, setVersion] = useState("");
@@ -99,39 +112,156 @@ export function AdminDashboard({
   const [description, setDescription] = useState("");
   const [imageUrl, setImageUrl] = useState("");
 
-  const availableVehicles = useMemo(
+  const inspectedVehicle = useMemo(
+    () => vehicles.find((v) => v.id === inspectedId) ?? null,
+    [vehicles, inspectedId]
+  );
+
+  const inspectedFinancing = useMemo(() => {
+    if (!inspectedVehicle) return null;
+    return calculateFinancingEstimate({
+      vehiclePrice: inspectedVehicle.price,
+      downPayment: Math.round(inspectedVehicle.price * 0.2),
+      months: 48,
+    });
+  }, [inspectedVehicle]);
+
+  // Business intelligence aggregations
+  const availableList = useMemo(
     () => vehicles.filter((v) => v.status === "disponivel"),
     [vehicles]
   );
-  const reservedVehicles = useMemo(
+  const reservedList = useMemo(
     () => vehicles.filter((v) => v.status === "reservado"),
     [vehicles]
   );
-  const soldVehicles = useMemo(() => vehicles.filter((v) => v.status === "vendido"), [vehicles]);
-
-  const activeInventory = useMemo(
+  const soldList = useMemo(() => vehicles.filter((v) => v.status === "vendido"), [vehicles]);
+  const activePatio = useMemo(
     () => vehicles.filter((v) => v.status !== "vendido"),
     [vehicles]
   );
 
-  const inventoryValue = useMemo(
-    () => activeInventory.reduce((acc, item) => acc + item.price, 0),
-    [activeInventory]
+  const patioCapital = useMemo(
+    () => activePatio.reduce((sum, v) => sum + v.price, 0),
+    [activePatio]
+  );
+  const availableCapital = useMemo(
+    () => availableList.reduce((sum, v) => sum + v.price, 0),
+    [availableList]
+  );
+  const reservedCapital = useMemo(
+    () => reservedList.reduce((sum, v) => sum + v.price, 0),
+    [reservedList]
+  );
+  const soldRevenue = useMemo(
+    () => soldList.reduce((sum, v) => sum + v.price, 0),
+    [soldList]
+  );
+  const avgTicket = activePatio.length > 0 ? Math.round(patioCapital / activePatio.length) : 0;
+  const avgKm =
+    activePatio.length > 0
+      ? Math.round(activePatio.reduce((sum, v) => sum + v.km, 0) / activePatio.length)
+      : 0;
+  const missingPhotosCount = activePatio.filter((v) => v.images.length === 0).length;
+
+  const kpiItems: KpiItem[] = useMemo(
+    () => [
+      {
+        id: "patio-capital",
+        label: "Capital em pátio",
+        value: formatPriceBRL(patioCapital),
+        delta: `${activePatio.length} carros`,
+        deltaTone: "neutral",
+        deltaLabel: `Ticket médio ${formatPriceBRL(avgTicket)}`,
+        description: `Quilometragem média do pátio: ${formatKm(avgKm)}`,
+        icon: <DollarSignIcon className="h-5 w-5 text-red-600" aria-hidden="true" />,
+      },
+      {
+        id: "available",
+        label: "Disponíveis na vitrine",
+        value: String(availableList.length),
+        delta: formatPriceBRL(availableCapital),
+        deltaTone: "positive",
+        deltaLabel: "prontos para venda",
+        description: "Publicados e filtráveis em /estoque",
+        icon: <CheckCircleIcon className="h-5 w-5 text-emerald-600" aria-hidden="true" />,
+      },
+      {
+        id: "reserved",
+        label: "Reservados / Em negociação",
+        value: String(reservedList.length),
+        delta: formatPriceBRL(reservedCapital),
+        deltaTone: reservedList.length > 0 ? "positive" : "neutral",
+        deltaLabel: "em fechamento",
+        description: "Sinalizados com selo Reservado na vitrine",
+        icon: <TrendingUpIcon className="h-5 w-5 text-amber-600" aria-hidden="true" />,
+      },
+      {
+        id: "sold",
+        label: "Vendidos no período",
+        value: String(soldList.length),
+        delta: formatPriceBRL(soldRevenue),
+        deltaTone: soldList.length > 0 ? "positive" : "neutral",
+        deltaLabel: "volume realizado",
+        description: "Ocultados automaticamente do catálogo público",
+        icon: <CarIcon className="h-5 w-5 text-zinc-700" aria-hidden="true" />,
+      },
+    ],
+    [
+      patioCapital,
+      activePatio.length,
+      avgTicket,
+      avgKm,
+      availableList.length,
+      availableCapital,
+      reservedList.length,
+      reservedCapital,
+      soldList.length,
+      soldRevenue,
+    ]
   );
 
-  const averageTicket = useMemo(
-    () => (activeInventory.length > 0 ? Math.round(inventoryValue / activeInventory.length) : 0),
-    [activeInventory.length, inventoryValue]
-  );
-
-  const categoryBreakdown = useMemo(
+  const capitalByCategoryChart = useMemo(
     () =>
-      CATEGORIES.map((cat) => {
-        const count = activeInventory.filter((v) => v.category === cat).length;
-        const pct = activeInventory.length > 0 ? Math.round((count / activeInventory.length) * 100) : 0;
-        return { category: cat, count, pct };
-      }),
-    [activeInventory]
+      CATEGORIES.map((cat) => ({
+        label: cat,
+        value: activePatio
+          .filter((v) => v.category === cat)
+          .reduce((sum, v) => sum + v.price, 0),
+      })).filter((d) => d.value > 0),
+    [activePatio]
+  );
+
+  const priceBracketChart = useMemo(
+    () => [
+      {
+        label: "Até R$ 55k",
+        value: activePatio.filter((v) => v.price <= 55000).length,
+      },
+      {
+        label: "R$ 55k a 75k",
+        value: activePatio.filter((v) => v.price > 55000 && v.price <= 75000).length,
+      },
+      {
+        label: "Acima de 75k",
+        value: activePatio.filter((v) => v.price > 75000).length,
+      },
+    ],
+    [activePatio]
+  );
+
+  const topPatioVehiclesBarList = useMemo(
+    () =>
+      [...activePatio]
+        .sort((a, b) => b.price - a.price)
+        .slice(0, 5)
+        .map((v) => ({
+          id: v.id,
+          name: `${v.brand} ${v.model} (${v.year})`,
+          value: v.price,
+          formattedValue: formatPriceBRL(v.price),
+        })),
+    [activePatio]
   );
 
   const filteredVehicles = useMemo(() => {
@@ -139,7 +269,7 @@ export function AdminDashboard({
     return vehicles.filter((vehicle) => {
       if (statusFilter !== "todos" && vehicle.status !== statusFilter) return false;
       if (!query) return true;
-      return `${vehicle.brand} ${vehicle.model} ${vehicle.version} ${vehicle.year} ${vehicle.color}`
+      return `${vehicle.brand} ${vehicle.model} ${vehicle.version} ${vehicle.year} ${vehicle.color} ${vehicle.category}`
         .toLowerCase()
         .includes(query);
     });
@@ -164,19 +294,13 @@ export function AdminDashboard({
     setImageUrl("");
   }
 
-  function openNewVehicleForm() {
+  function startCreate() {
     resetForm();
-    setFeedback(null);
-    setActiveTab("form");
+    setSection("form");
   }
 
-  function openDetailView(vehicle: Vehicle) {
-    setSelectedVehicleId(vehicle.id);
-    setFeedback(null);
-    setActiveTab("detail");
-  }
-
-  function openEditVehicleForm(vehicle: Vehicle) {
+  function startEdit(vehicle: Vehicle) {
+    setInspectedId(null);
     setEditingId(vehicle.id);
     setBrand(vehicle.brand);
     setModel(vehicle.model);
@@ -193,14 +317,12 @@ export function AdminDashboard({
     setHighlight(vehicle.highlight ?? "");
     setDescription(vehicle.description ?? "");
     setImageUrl(vehicle.images[0] ?? "");
-    setFeedback(null);
-    setActiveTab("form");
+    setSection("form");
   }
 
   async function handleSubmitForm(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitting(true);
-    setFeedback(null);
 
     try {
       const payload = {
@@ -221,43 +343,32 @@ export function AdminDashboard({
       };
 
       const isEditing = editingId !== null;
-      const endpoint = isEditing ? `/api/vehicles/${editingId}` : "/api/vehicles";
-      const method = isEditing ? "PATCH" : "POST";
-
-      const response = await fetch(endpoint, {
-        method,
+      const response = await fetch(isEditing ? `/api/vehicles/${editingId}` : "/api/vehicles", {
+        method: isEditing ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
 
       if (!response.ok) {
         const err = (await response.json()) as { error?: string };
-        setFeedback({
-          type: "error",
-          text: err.error ?? "Erro ao salvar veículo. Verifique os campos.",
+        toast({
+          message: err.error ?? "Erro ao salvar veículo. Verifique os campos.",
+          tone: "danger",
         });
         return;
       }
 
       const data = (await response.json()) as { vehicle: Vehicle };
       if (isEditing) {
-        setVehicles((prev) =>
-          prev.map((item) => (item.id === editingId ? data.vehicle : item))
-        );
-        setFeedback({
-          type: "success",
-          text: `${data.vehicle.brand} ${data.vehicle.model} atualizado com sucesso.`,
-        });
+        setVehicles((prev) => prev.map((v) => (v.id === editingId ? data.vehicle : v)));
+        toast({ message: `${data.vehicle.brand} ${data.vehicle.model} atualizado.` });
       } else {
         setVehicles((prev) => [data.vehicle, ...prev]);
-        setFeedback({
-          type: "success",
-          text: `${data.vehicle.brand} ${data.vehicle.model} publicado no catálogo.`,
-        });
+        toast({ message: `${data.vehicle.brand} ${data.vehicle.model} adicionado ao estoque.` });
       }
 
       resetForm();
-      setActiveTab("inventory");
+      setSection("inventory");
     } finally {
       setSubmitting(false);
     }
@@ -265,7 +376,6 @@ export function AdminDashboard({
 
   async function handleStatusChange(id: string, nextStatus: VehicleStatus) {
     setBusyId(id);
-    setFeedback(null);
     try {
       const response = await fetch(`/api/vehicles/${id}`, {
         method: "PATCH",
@@ -276,9 +386,8 @@ export function AdminDashboard({
       if (response.ok) {
         const data = (await response.json()) as { vehicle: Vehicle };
         setVehicles((prev) => prev.map((item) => (item.id === id ? data.vehicle : item)));
-        setFeedback({
-          type: "success",
-          text: `${data.vehicle.brand} ${data.vehicle.model} marcado como ${STATUS_LABELS[nextStatus]}.`,
+        toast({
+          message: `${data.vehicle.brand} ${data.vehicle.model} -> ${STATUS_LABELS[nextStatus]}`,
         });
       }
     } finally {
@@ -286,21 +395,27 @@ export function AdminDashboard({
     }
   }
 
-  async function handleDelete(id: string, label: string) {
-    setBusyId(id);
-    setFeedback(null);
+  async function handleBatchStatus(ids: string[], nextStatus: VehicleStatus) {
+    for (const id of ids) {
+      await handleStatusChange(id, nextStatus);
+    }
+    setSelectedIds([]);
+  }
+
+  async function confirmDeleteVehicle() {
+    if (!deleteTarget) return;
+    const target = deleteTarget;
+    setBusyId(target.id);
     try {
-      const response = await fetch(`/api/vehicles/${id}`, { method: "DELETE" });
+      const response = await fetch(`/api/vehicles/${target.id}`, { method: "DELETE" });
       if (response.ok) {
-        setVehicles((prev) => prev.filter((item) => item.id !== id));
-        if (selectedVehicleId === id) {
-          setSelectedVehicleId(null);
-          setActiveTab("inventory");
-        }
-        setFeedback({ type: "success", text: `${label} removido do estoque.` });
+        setVehicles((prev) => prev.filter((item) => item.id !== target.id));
+        if (inspectedId === target.id) setInspectedId(null);
+        toast({ message: `${target.brand} ${target.model} excluído do estoque.` });
       }
     } finally {
       setBusyId(null);
+      setDeleteTarget(null);
     }
   }
 
@@ -316,669 +431,511 @@ export function AdminDashboard({
     router.refresh();
   }
 
-  function navItemClass(tab: AdminTab): string {
-    const isActive = activeTab === tab;
-    return isActive
-      ? "justify-start whitespace-nowrap !border-red-600 !bg-red-600 !text-white hover:!bg-red-700"
-      : "justify-start whitespace-nowrap !border-transparent !bg-transparent !text-zinc-300 hover:!bg-zinc-800 hover:!text-white";
-  }
-
-  function renderVehicleCard(vehicle: Vehicle) {
-    const label = `${vehicle.brand} ${vehicle.model}`;
-    return (
-      <Box
-        key={vehicle.id}
-        className="flex flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-4 transition hover:border-zinc-300 hover:shadow-sm lg:flex-row lg:items-center lg:justify-between"
-      >
-        <Box className="flex items-center gap-4">
-          <Box className="flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-zinc-200 bg-zinc-950">
-            {vehicle.images[0] ? (
-              <img
-                src={vehicle.images[0]}
-                alt={label}
-                className="h-full w-full object-cover"
-              />
+  const columns: DataTableColumn<Vehicle>[] = useMemo(
+    () => [
+      {
+        key: "vehicle",
+        header: "Veículo",
+        sortable: true,
+        sortValue: (row) => `${row.brand} ${row.model}`,
+        cell: (row) => (
+          <Box className="flex items-center gap-3 py-1">
+            <Box className="flex h-12 w-18 shrink-0 items-center justify-center overflow-hidden rounded-md border border-zinc-200 bg-zinc-950">
+              {row.images[0] ? (
+                <img
+                  src={row.images[0]}
+                  alt={`${row.brand} ${row.model}`}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <BrandBadge brand={row.brand} size="sm" />
+              )}
+            </Box>
+            <Box className="min-w-0">
+              <Text className="truncate text-sm font-bold text-zinc-950">
+                {row.brand} {row.model}
+              </Text>
+              <Text className="truncate text-xs text-zinc-500">
+                {row.version || row.category} · {row.color}
+              </Text>
+            </Box>
+          </Box>
+        ),
+      },
+      {
+        key: "category",
+        header: "Categoria",
+        sortable: true,
+        sortValue: (row) => row.category,
+        cell: (row) => (
+          <Badge tone="neutral" appearance="soft">
+            {row.category}
+          </Badge>
+        ),
+      },
+      {
+        key: "year",
+        header: "Ano",
+        sortable: true,
+        sortValue: (row) => row.year,
+        cell: (row) => <Span className="text-sm text-zinc-700">{row.year}</Span>,
+      },
+      {
+        key: "km",
+        header: "Km / Câmbio",
+        sortable: true,
+        sortValue: (row) => row.km,
+        cell: (row) => (
+          <Box>
+            <Text className="text-sm font-medium text-zinc-800">{formatKm(row.km)}</Text>
+            <Text className="text-xs text-zinc-500">
+              {row.transmission} · {row.fuel}
+            </Text>
+          </Box>
+        ),
+      },
+      {
+        key: "price",
+        header: "Preço",
+        sortable: true,
+        numeric: true,
+        sortValue: (row) => row.price,
+        cell: (row) => (
+          <Span className="text-sm font-extrabold text-zinc-950">
+            {formatPriceBRL(row.price)}
+          </Span>
+        ),
+      },
+      {
+        key: "status",
+        header: "Status",
+        sortable: true,
+        sortValue: (row) => row.status,
+        cell: (row) => (
+          <Badge tone={STATUS_TONES[row.status]} appearance="soft">
+            {STATUS_LABELS[row.status]}
+          </Badge>
+        ),
+      },
+      {
+        key: "actions",
+        header: "Ações",
+        align: "right",
+        cell: (row) => (
+          <Box className="flex items-center justify-end gap-1.5">
+            <Button
+              type="button"
+              size="sm"
+              variant="tertiary"
+              startIcon={<EyeIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+              onClick={() => setInspectedId(row.id)}
+            >
+              Ficha
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="tertiary"
+              startIcon={<EditIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+              onClick={() => startEdit(row)}
+            >
+              Editar
+            </Button>
+            {row.status !== "vendido" ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="primary"
+                disabled={busyId === row.id}
+                onClick={() => handleStatusChange(row.id, "vendido")}
+              >
+                Vendido
+              </Button>
             ) : (
-              <BrandBadge brand={vehicle.brand} size="sm" />
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={busyId === row.id}
+                onClick={() => handleStatusChange(row.id, "disponivel")}
+              >
+                Reativar
+              </Button>
             )}
           </Box>
-
-          <Box className="min-w-0">
-            <Box className="flex flex-wrap items-center gap-2">
-              <Span className="text-base font-extrabold text-zinc-950">{label}</Span>
-              <Badge tone="neutral" appearance="soft">
-                {vehicle.year}
-              </Badge>
-              <Badge tone={STATUS_BADGE_TONE[vehicle.status]} appearance="soft">
-                {STATUS_LABELS[vehicle.status]}
-              </Badge>
-            </Box>
-            <Text className="mt-0.5 text-xs text-zinc-500">
-              {vehicle.version || "Versão padrão"} · {formatKm(vehicle.km)} · {vehicle.transmission}{" "}
-              · {vehicle.fuel} · {vehicle.color}
-            </Text>
-            <Text className="mt-1.5 text-lg font-extrabold text-zinc-950">
-              {formatPriceBRL(vehicle.price)}
-            </Text>
-          </Box>
-        </Box>
-
-        <Box className="flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-3 lg:border-t-0 lg:pt-0">
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            onClick={() => openEditVehicleForm(vehicle)}
-          >
-            Editar
-          </Button>
-          <Button
-            type="button"
-            variant="tertiary"
-            size="sm"
-            onClick={() => openDetailView(vehicle)}
-          >
-            Ver
-          </Button>
-          {vehicle.status !== "disponivel" && (
-            <Button
-              type="button"
-              size="sm"
-              variant="tertiary"
-              disabled={busyId === vehicle.id}
-              onClick={() => handleStatusChange(vehicle.id, "disponivel")}
-            >
-              Ativar
-            </Button>
-          )}
-          {vehicle.status !== "reservado" && (
-            <Button
-              type="button"
-              size="sm"
-              variant="tertiary"
-              disabled={busyId === vehicle.id}
-              onClick={() => handleStatusChange(vehicle.id, "reservado")}
-            >
-              Reservar
-            </Button>
-          )}
-          {vehicle.status !== "vendido" && (
-            <Button
-              type="button"
-              size="sm"
-              variant="primary"
-              disabled={busyId === vehicle.id}
-              onClick={() => handleStatusChange(vehicle.id, "vendido")}
-            >
-              Vendido
-            </Button>
-          )}
-          <Button
-            type="button"
-            size="sm"
-            variant="danger"
-            disabled={busyId === vehicle.id}
-            aria-label={`Excluir ${label}`}
-            onClick={() => handleDelete(vehicle.id, label)}
-          >
-            <TrashIcon className="h-4 w-4" aria-hidden="true" />
-          </Button>
-        </Box>
-      </Box>
-    );
-  }
+        ),
+      },
+    ],
+    [busyId]
+  );
 
   return (
-    <Box className="flex min-h-screen flex-1 flex-col bg-zinc-100 lg:flex-row">
-      {/* Sidebar */}
-      <Aside className="flex flex-col justify-between border-b border-zinc-800 bg-zinc-950 p-4 text-white lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r lg:p-5">
-        <Box>
-          <Box className="mb-5 flex items-center gap-3 px-1">
+    <AppShell
+      maxWidth="wide"
+      stickyHeader
+      sidebarWidth="md"
+      sidebarLabel="Menu administrativo"
+      mobileToggleLabel="Abrir menu"
+      mobileCloseLabel="Fechar menu"
+      headerClassName="border-b border-zinc-200 bg-white"
+      sidebarClassName="border-r border-zinc-200 bg-white"
+      mainClassName="bg-zinc-50/70"
+      header={
+        <Box className="flex w-full items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
+          <Box className="flex items-center gap-3">
             <img
               src="/icon.jpeg"
               alt="Biazini Veículos"
-              width={40}
-              height={40}
-              className="h-10 w-10 rounded-lg border border-zinc-800 object-cover"
+              width={36}
+              height={36}
+              className="h-9 w-9 rounded-lg border border-zinc-200 object-cover"
             />
             <Box>
-              <Text className="text-sm font-extrabold tracking-tight text-white">
-                Biazini Veículos
+              <Text className="text-sm font-extrabold tracking-tight text-zinc-950">
+                Biazini Veículos — Backoffice
               </Text>
-              <Text className="text-[11px] font-medium text-red-400">Painel Administrativo</Text>
+              <Text className="text-[11px] text-zinc-500">
+                Franco da Rocha, SP · {activePatio.length} veículos ativos no pátio
+              </Text>
             </Box>
-          </Box>
-
-          <Box className="flex flex-row gap-1.5 overflow-x-auto lg:flex-col">
-            <Button
-              type="button"
-              size="sm"
-              fullWidth
-              variant="tertiary"
-              startIcon={<LayoutGridIcon className="h-4 w-4 shrink-0" aria-hidden="true" />}
-              onClick={() => setActiveTab("overview")}
-              className={navItemClass("overview")}
-            >
-              Visão geral
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              fullWidth
-              variant="tertiary"
-              startIcon={<CarIcon className="h-4 w-4 shrink-0" aria-hidden="true" />}
-              onClick={() => setActiveTab("inventory")}
-              className={navItemClass("inventory")}
-            >
-              Estoque ({vehicles.length})
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              fullWidth
-              variant="tertiary"
-              startIcon={<PlusIcon className="h-4 w-4 shrink-0" aria-hidden="true" />}
-              onClick={openNewVehicleForm}
-              className={navItemClass("form")}
-            >
-              {editingId ? "Editando veículo" : "Novo veículo"}
-            </Button>
-          </Box>
-        </Box>
-
-        {/* Session & links footer */}
-        <Box className="mt-6 hidden space-y-2.5 border-t border-zinc-800 pt-4 lg:block">
-          <Box className="flex items-center gap-2.5 rounded-lg bg-zinc-900 px-3 py-2.5">
-            <Box className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-600/20 text-red-400">
-              <ShieldCheckIcon className="h-4 w-4" aria-hidden="true" />
-            </Box>
-            <Box className="min-w-0">
-              <Text className="text-[11px] font-semibold text-white">Sessão segura</Text>
-              <Text className="truncate text-[10px] text-zinc-400">{adminEmail}</Text>
-            </Box>
-          </Box>
-
-          <ButtonLink
-            href="/"
-            variant="tertiary"
-            size="sm"
-            fullWidth
-            startIcon={<ExternalLinkIcon className="h-4 w-4" aria-hidden="true" />}
-            className="!border-zinc-800 !bg-zinc-900 !text-zinc-200 hover:!bg-zinc-800"
-          >
-            Abrir site público
-          </ButtonLink>
-          <Button
-            type="button"
-            variant="tertiary"
-            size="sm"
-            fullWidth
-            startIcon={<LogOutIcon className="h-4 w-4" aria-hidden="true" />}
-            onClick={handleLogout}
-            className="!border-transparent !bg-transparent !text-zinc-300 hover:!bg-zinc-900 hover:!text-white"
-          >
-            Sair do painel
-          </Button>
-          <Button
-            type="button"
-            variant="link"
-            size="sm"
-            fullWidth
-            onClick={handleRevokeAllSessions}
-            className="!text-[11px] !text-zinc-500 hover:!text-red-400"
-          >
-            Encerrar todas as sessões
-          </Button>
-        </Box>
-      </Aside>
-
-      {/* Main area */}
-      <Box className="flex flex-1 flex-col">
-        {/* Topbar */}
-        <Box className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 bg-white px-5 py-4 sm:px-8">
-          <Box>
-            <Heading level={1} className="text-xl font-extrabold tracking-tight text-zinc-950">
-              {activeTab === "overview" && "Visão geral do pátio"}
-              {activeTab === "inventory" && "Gerenciar estoque"}
-              {activeTab === "detail" &&
-                (selectedVehicle
-                  ? `${selectedVehicle.brand} ${selectedVehicle.model}`
-                  : "Detalhes do veículo")}
-              {activeTab === "form" && (editingId ? "Editar veículo" : "Cadastrar novo veículo")}
-            </Heading>
-            <Text className="text-xs text-zinc-500">
-              {activeTab === "overview" &&
-                `${activeInventory.length} veículos ativos · Ticket médio ${formatPriceBRL(averageTicket)}`}
-              {activeTab === "inventory" &&
-                `${filteredVehicles.length} exibidos de ${vehicles.length} cadastrados`}
-              {activeTab === "detail" && "Visão interna do administrador sobre o veículo"}
-              {activeTab === "form" &&
-                "Alterações refletem imediatamente no catálogo público /estoque"}
-            </Text>
           </Box>
 
           <Box className="flex items-center gap-2">
-            {activeTab !== "form" && (
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                startIcon={<PlusIcon className="h-4 w-4" aria-hidden="true" />}
-                onClick={openNewVehicleForm}
-              >
-                Novo veículo
-              </Button>
-            )}
-            <Box className="flex gap-1.5 lg:hidden">
-              <ButtonLink href="/" variant="secondary" size="sm">
-                Site
-              </ButtonLink>
-              <Button type="button" variant="tertiary" size="sm" onClick={handleLogout}>
-                Sair
-              </Button>
-            </Box>
+            <ButtonLink
+              href="/estoque"
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="tertiary"
+              size="sm"
+              startIcon={<ExternalLinkIcon className="h-4 w-4" aria-hidden="true" />}
+            >
+              Vitrine pública
+            </ButtonLink>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              startIcon={<PlusIcon className="h-4 w-4" aria-hidden="true" />}
+              onClick={startCreate}
+            >
+              Novo veículo
+            </Button>
           </Box>
         </Box>
-
-        {/* Content */}
-        <Box className="flex-1 space-y-6 p-5 sm:p-8">
-          {feedback && (
-            <Card
-              variant="outlined"
-              className={`flex items-center justify-between gap-3 p-4 ${
-                feedback.type === "success"
-                  ? "border-emerald-200 bg-emerald-50"
-                  : "border-red-200 bg-red-50"
-              }`}
-            >
-              <Text
-                className={`flex items-center gap-2 text-sm font-medium ${
-                  feedback.type === "success" ? "text-emerald-800" : "text-red-800"
-                }`}
+      }
+      sidebar={
+        <SidebarNav
+          label="Navegação do painel"
+          activeId={section}
+          sections={[
+            {
+              id: "operacao",
+              label: "Operação de pátio",
+              items: [
+                {
+                  id: "overview",
+                  label: "Inteligência de pátio",
+                  icon: <LayoutGridIcon className="h-4 w-4" aria-hidden="true" />,
+                  onClick: () => setSection("overview"),
+                },
+                {
+                  id: "inventory",
+                  label: "Tabela de estoque",
+                  icon: <CarIcon className="h-4 w-4" aria-hidden="true" />,
+                  badge: (
+                    <Badge tone="neutral" appearance="soft">
+                      {vehicles.length}
+                    </Badge>
+                  ),
+                  onClick: () => setSection("inventory"),
+                },
+                {
+                  id: "form",
+                  label: editingId ? "Editando veículo" : "Cadastrar veículo",
+                  icon: <PlusIcon className="h-4 w-4" aria-hidden="true" />,
+                  onClick: startCreate,
+                },
+              ],
+            },
+          ]}
+          footer={
+            <Box className="space-y-3 border-t border-zinc-200 pt-4">
+              <Box className="flex items-center gap-2.5 rounded-lg bg-zinc-100 p-2.5">
+                <ShieldCheckIcon className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+                <Box className="min-w-0">
+                  <Text className="text-xs font-bold text-zinc-900">Sessão autenticada</Text>
+                  <Text className="truncate text-[11px] text-zinc-500">{adminEmail}</Text>
+                </Box>
+              </Box>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                fullWidth
+                startIcon={<LogOutIcon className="h-4 w-4" aria-hidden="true" />}
+                onClick={handleLogout}
               >
-                <CheckCircleIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {feedback.text}
-              </Text>
+                Sair do painel
+              </Button>
               <Button
                 type="button"
                 variant="link"
                 size="sm"
-                aria-label="Fechar aviso"
-                onClick={() => setFeedback(null)}
+                fullWidth
+                onClick={handleRevokeAllSessions}
               >
-                <CloseIcon className="h-4 w-4" aria-hidden="true" />
+                Revogar todas as sessões
               </Button>
-            </Card>
-          )}
+            </Box>
+          }
+        />
+      }
+    >
+      <Box className="space-y-8 py-6">
+        {/* SECTION 1: EXECUTIVE OVERVIEW */}
+        {section === "overview" && (
+          <>
+            <PageHeader
+              eyebrow="Gestão comercial & estoque"
+              title="Inteligência de pátio"
+              description="Visão financeira do capital imobilizado, distribuição por faixa de preço, alertas operacionais e giro de estoque."
+              bordered
+              actions={
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setSection("inventory")}
+                >
+                  Abrir tabela completa ({vehicles.length})
+                </Button>
+              }
+            />
 
-          {/* Tab 1: Overview */}
-          {activeTab === "overview" && (
-            <Box className="space-y-6">
-              <Box className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <Card variant="outlined" className="border-zinc-200 bg-white p-5">
-                  <Text className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
-                    Disponíveis
-                  </Text>
-                  <Text className="mt-2 text-3xl font-extrabold text-emerald-700">
-                    {availableVehicles.length}
-                  </Text>
-                  <Text className="mt-1 text-xs text-zinc-500">Visíveis no catálogo público</Text>
-                </Card>
+            {/* Native Ametista KPI Grid */}
+            <KpiGrid
+              items={kpiItems}
+              columns={{ mobile: 1, tablet: 2, desktop: 4 }}
+              ariaLabel="Indicadores financeiros do pátio"
+            />
 
-                <Card variant="outlined" className="border-zinc-200 bg-white p-5">
-                  <Text className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
-                    Reservados
-                  </Text>
-                  <Text className="mt-2 text-3xl font-extrabold text-amber-600">
-                    {reservedVehicles.length}
-                  </Text>
-                  <Text className="mt-1 text-xs text-zinc-500">Em negociação ativa</Text>
-                </Card>
-
-                <Card variant="outlined" className="border-zinc-200 bg-white p-5">
-                  <Text className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
-                    Vendidos
-                  </Text>
-                  <Text className="mt-2 text-3xl font-extrabold text-zinc-700">
-                    {soldVehicles.length}
-                  </Text>
-                  <Text className="mt-1 text-xs text-zinc-500">Ocultos da vitrine</Text>
-                </Card>
-
-                <Card variant="outlined" className="border-zinc-900 bg-zinc-950 p-5 text-white">
-                  <Text className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-red-400">
-                    <DollarSignIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                    Capital em pátio
-                  </Text>
-                  <Text className="mt-2 text-2xl font-extrabold text-white">
-                    {formatPriceBRL(inventoryValue)}
-                  </Text>
-                  <Text className="mt-1 text-xs text-zinc-400">
-                    Ticket médio: {formatPriceBRL(averageTicket)}
-                  </Text>
-                </Card>
+            {/* Actionable operational alerts */}
+            {(reservedList.length > 0 || missingPhotosCount > 0) && (
+              <Box className="grid gap-4 md:grid-cols-2">
+                {reservedList.length > 0 && (
+                  <Alert
+                    tone="warning"
+                    title={`${reservedList.length} ${
+                      reservedList.length === 1 ? "veículo reservado" : "veículos reservados"
+                    } aguardando fechamento (${formatPriceBRL(reservedCapital)})`}
+                  >
+                    Confirme aprovação da ficha de crédito ou libere novamente para a vitrine caso a
+                    reserva tenha expirado.
+                  </Alert>
+                )}
+                {missingPhotosCount > 0 && (
+                  <Alert
+                    tone="info"
+                    title={`${missingPhotosCount} ${
+                      missingPhotosCount === 1
+                        ? "veículo ativo sem foto real"
+                        : "veículos ativos sem foto real"
+                    }`}
+                  >
+                    Anúncios com foto convertem mais cliques para o WhatsApp. Edite o cadastro para
+                    vincular a foto do carro.
+                  </Alert>
+                )}
               </Box>
+            )}
 
-              {/* Breakdown by category */}
-              <Card variant="outlined" className="border-zinc-200 bg-white p-6">
+            {/* Analytics Charts & Ranking */}
+            <Box className="grid gap-6 lg:grid-cols-12">
+              <Card variant="outlined" className="border-zinc-200 bg-white p-6 lg:col-span-5">
+                <Chart
+                  type="donut"
+                  title="Capital alocado por categoria"
+                  subtitle="Soma em R$ dos veículos disponíveis e reservados"
+                  data={capitalByCategoryChart}
+                  height={240}
+                  showLegend
+                  formatValue={(v) => formatPriceBRL(v)}
+                  emptyMessage="Sem veículos ativos no pátio."
+                />
+              </Card>
+
+              <Card variant="outlined" className="border-zinc-200 bg-white p-6 lg:col-span-7">
+                <Chart
+                  type="bar"
+                  title="Cobertura do pátio por faixa de preço"
+                  subtitle="Quantidade de veículos ativos em cada degrau de bolso do cliente"
+                  data={priceBracketChart}
+                  height={240}
+                  showGrid
+                  formatValue={(v) => `${v} un.`}
+                  emptyMessage="Sem veículos ativos no pátio."
+                />
+              </Card>
+            </Box>
+
+            <Box className="grid gap-6 lg:grid-cols-12">
+              <Card variant="outlined" className="border-zinc-200 bg-white p-6 lg:col-span-5">
                 <Heading level={2} className="text-base font-bold text-zinc-950">
-                  Distribuição do estoque ativo por categoria
+                  Maior capital unitário no pátio
                 </Heading>
-                <Box className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  {categoryBreakdown.map((item) => (
-                    <Box key={item.category} className="rounded-lg bg-zinc-50 p-4">
-                      <Box className="flex items-center justify-between text-sm">
-                        <Span className="font-semibold text-zinc-800">{item.category}</Span>
-                        <Span className="font-bold text-zinc-950">{item.count}</Span>
-                      </Box>
-                      <Box className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-zinc-200">
-                        <Box
-                          className="h-full rounded-full bg-red-600 transition-all"
-                          style={{ width: `${item.pct}%` }}
-                        />
-                      </Box>
-                      <Text className="mt-1.5 text-[11px] text-zinc-500">{item.pct}% do pátio</Text>
-                    </Box>
-                  ))}
+                <Text className="mt-1 text-xs text-zinc-500">
+                  Top 5 veículos ativos ordenados por valor de venda
+                </Text>
+                <Box className="mt-4">
+                  <BarList
+                    data={topPatioVehiclesBarList}
+                    tone="primary"
+                    label="Ranking de veículos por preço"
+                    emptyLabel="Nenhum veículo ativo."
+                  />
                 </Box>
               </Card>
 
-              {/* Recent vehicles */}
-              <Card variant="outlined" className="border-zinc-200 bg-white p-6">
-                <Box className="mb-4 flex items-center justify-between gap-2">
-                  <Heading level={2} className="text-base font-bold text-zinc-950">
-                    Últimas atualizações no estoque
-                  </Heading>
+              <Card variant="outlined" className="border-zinc-200 bg-white p-6 lg:col-span-7">
+                <Box className="mb-4 flex items-center justify-between">
+                  <Box>
+                    <Heading level={2} className="text-base font-bold text-zinc-950">
+                      Movimentação recente
+                    </Heading>
+                    <Text className="text-xs text-zinc-500">
+                      Clique em Ficha para abrir os dados internos e simulação rápida de balcão
+                    </Text>
+                  </Box>
                   <Button
                     type="button"
                     variant="link"
                     size="sm"
-                    onClick={() => setActiveTab("inventory")}
+                    onClick={() => setSection("inventory")}
                   >
-                    Ver todos ({vehicles.length})
+                    Ver todos
                   </Button>
                 </Box>
-                <Box className="space-y-3">{vehicles.slice(0, 4).map(renderVehicleCard)}</Box>
+                <DataTable
+                  data={vehicles.slice(0, 5)}
+                  columns={columns.filter((c) => c.key !== "category" && c.key !== "km")}
+                  density="compact"
+                  regionLabel="Últimos veículos atualizados"
+                />
               </Card>
             </Box>
-          )}
+          </>
+        )}
 
-          {/* Tab 2: Inventory */}
-          {activeTab === "inventory" && (
-            <Card variant="outlined" className="border-zinc-200 bg-white p-5 sm:p-6">
-              <Box className="mb-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                <Box className="flex flex-wrap gap-2">
-                  {(["todos", "disponivel", "reservado", "vendido"] as const).map((item) => (
-                    <Button
-                      key={item}
-                      type="button"
-                      size="sm"
-                      variant={statusFilter === item ? "primary" : "tertiary"}
-                      onClick={() => setStatusFilter(item)}
-                    >
-                      {item === "todos" ? "Todos" : STATUS_LABELS[item]}
-                    </Button>
-                  ))}
-                </Box>
+        {/* SECTION 2: FULL INVENTORY DATA TABLE */}
+        {section === "inventory" && (
+          <>
+            <PageHeader
+              eyebrow="Catálogo & operação"
+              title="Tabela de estoque"
+              description="Ordene por preço, ano ou quilometragem, selecione múltiplos veículos para ações em lote ou abra a ficha interna."
+              bordered
+            />
 
-                <Box className="w-full md:w-72">
+            <Card variant="outlined" className="space-y-4 border-zinc-200 bg-white p-5">
+              <Box className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <SegmentedControl
+                  label="Filtrar por status"
+                  size="sm"
+                  value={statusFilter}
+                  onValueChange={setStatusFilter}
+                  options={[
+                    { value: "todos", label: `Todos (${vehicles.length})` },
+                    { value: "disponivel", label: `Disponíveis (${availableList.length})` },
+                    { value: "reservado", label: `Reservados (${reservedList.length})` },
+                    { value: "vendido", label: `Vendidos (${soldList.length})` },
+                  ]}
+                />
+
+                <Box className="w-full lg:w-80">
                   <Input
-                    label="Buscar no estoque"
+                    label="Buscar veículo"
                     hideLabel
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    placeholder="Buscar marca, modelo ou cor..."
+                    placeholder="Buscar marca, modelo, ano ou cor..."
                     prefix={<SearchIcon className="h-4 w-4 text-zinc-400" aria-hidden="true" />}
                   />
                 </Box>
               </Box>
 
-              {filteredVehicles.length === 0 ? (
-                <Box className="rounded-xl border border-dashed border-zinc-300 py-12 text-center">
-                  <Text className="text-sm font-medium text-zinc-600">
-                    Nenhum veículo encontrado para este filtro.
-                  </Text>
-                </Box>
-              ) : (
-                <Box className="space-y-3">{filteredVehicles.map(renderVehicleCard)}</Box>
-              )}
-            </Card>
-          )}
-
-          {/* Tab 3: Admin Vehicle Detail View */}
-          {activeTab === "detail" && selectedVehicle && (
-            <Box className="space-y-6">
-              <Box className="flex flex-wrap items-center justify-between gap-3">
-                <Button
-                  type="button"
-                  variant="tertiary"
-                  size="sm"
-                  startIcon={<ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />}
-                  onClick={() => setActiveTab("inventory")}
-                >
-                  Voltar ao estoque
-                </Button>
-
-                <Box className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => openEditVehicleForm(selectedVehicle)}
-                  >
-                    Editar veículo
+              <DataTable
+                data={filteredVehicles}
+                columns={columns}
+                pageSize={8}
+                striped
+                selectable
+                selectedIds={selectedIds}
+                onSelectionChange={setSelectedIds}
+                batchActions={(ids) => (
+                  <Box className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => handleBatchStatus(ids, "disponivel")}
+                    >
+                      Marcar Disponível ({ids.length})
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="tertiary"
+                      onClick={() => handleBatchStatus(ids, "reservado")}
+                    >
+                      Reservar ({ids.length})
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="primary"
+                      onClick={() => handleBatchStatus(ids, "vendido")}
+                    >
+                      Marcar Vendido ({ids.length})
+                    </Button>
+                  </Box>
+                )}
+                regionLabel="Tabela completa de veículos"
+                emptyTitle="Nenhum veículo encontrado"
+                emptyDescription="Ajuste o filtro de status ou cadastre um novo veículo no estoque."
+                emptyAction={
+                  <Button type="button" variant="primary" size="sm" onClick={startCreate}>
+                    Cadastrar veículo
                   </Button>
-                  <ButtonLink
-                    href={`/estoque/${selectedVehicle.slug}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    variant="tertiary"
-                    size="sm"
-                    startIcon={<ExternalLinkIcon className="h-4 w-4" aria-hidden="true" />}
-                  >
-                    Abrir anúncio público
-                  </ButtonLink>
-                </Box>
-              </Box>
+                }
+              />
+            </Card>
+          </>
+        )}
 
-              <Box className="grid gap-6 xl:grid-cols-12">
-                <Card
-                  variant="outlined"
-                  className="overflow-hidden border-zinc-200 bg-white xl:col-span-7"
-                >
-                  <Box className="flex aspect-[16/10] w-full items-center justify-center bg-zinc-950">
-                    {selectedVehicle.images[0] ? (
-                      <img
-                        src={selectedVehicle.images[0]}
-                        alt={`${selectedVehicle.brand} ${selectedVehicle.model}`}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <BrandBadge brand={selectedVehicle.brand} size="lg" />
-                    )}
-                  </Box>
-                  <Box className="p-6">
-                    <Box className="flex flex-wrap items-center gap-2">
-                      <Badge tone={STATUS_BADGE_TONE[selectedVehicle.status]} appearance="soft">
-                        {STATUS_LABELS[selectedVehicle.status]}
-                      </Badge>
-                      <Badge tone="neutral" appearance="soft">
-                        {selectedVehicle.category}
-                      </Badge>
-                      <Badge tone="neutral" appearance="soft">
-                        {selectedVehicle.year}
-                      </Badge>
-                      {selectedVehicle.highlight && (
-                        <Badge tone="danger" appearance="soft">
-                          {selectedVehicle.highlight}
-                        </Badge>
-                      )}
-                    </Box>
+        {/* SECTION 3: CREATE / EDIT FORM */}
+        {section === "form" && (
+          <>
+            <PageHeader
+              eyebrow={editingId ? "Edição de registro" : "Entrada de pátio"}
+              title={editingId ? `Editar ${brand} ${model}` : "Cadastrar novo veículo"}
+              description="As alterações atualizam o catálogo público e os indicadores financeiros de pátio imediatamente."
+              onBack={() => {
+                resetForm();
+                setSection("inventory");
+              }}
+              backLabel="Voltar para a tabela"
+              bordered
+            />
 
-                    <Heading level={2} className="mt-4 text-2xl font-extrabold text-zinc-950">
-                      {selectedVehicle.brand} {selectedVehicle.model}
-                    </Heading>
-                    <Text className="text-sm text-zinc-500">{selectedVehicle.version}</Text>
-                    <Text className="mt-3 text-3xl font-extrabold text-zinc-950">
-                      {formatPriceBRL(selectedVehicle.price)}
-                    </Text>
-
-                    {selectedVehicle.description && (
-                      <Box className="mt-5 border-t border-zinc-100 pt-4">
-                        <Text className="text-xs font-bold uppercase tracking-wide text-zinc-500">
-                          Descrição
-                        </Text>
-                        <Text className="mt-1.5 text-sm leading-relaxed text-zinc-700">
-                          {selectedVehicle.description}
-                        </Text>
-                      </Box>
-                    )}
-
-                    {selectedVehicle.features.length > 0 && (
-                      <Box className="mt-5 border-t border-zinc-100 pt-4">
-                        <Text className="text-xs font-bold uppercase tracking-wide text-zinc-500">
-                          Opcionais cadastrados
-                        </Text>
-                        <Box className="mt-2 flex flex-wrap gap-2">
-                          {selectedVehicle.features.map((feat) => (
-                            <Badge key={feat} tone="neutral" appearance="soft">
-                              {feat}
-                            </Badge>
-                          ))}
-                        </Box>
-                      </Box>
-                    )}
-                  </Box>
-                </Card>
-
-                <Box className="space-y-6 xl:col-span-5">
-                  <Card variant="outlined" className="border-zinc-200 bg-white p-6">
-                    <Heading level={2} className="text-sm font-bold uppercase tracking-wide text-zinc-500">
-                      Dados internos e técnicos
-                    </Heading>
-                    <DescriptionList className="mt-4 space-y-3 text-sm">
-                      <Box className="flex justify-between gap-4 border-b border-zinc-100 pb-2">
-                        <DescriptionTerm className="text-zinc-500">ID interno</DescriptionTerm>
-                        <DescriptionDetails className="font-mono text-xs text-zinc-900">
-                          {selectedVehicle.id}
-                        </DescriptionDetails>
-                      </Box>
-                      <Box className="flex justify-between gap-4 border-b border-zinc-100 pb-2">
-                        <DescriptionTerm className="text-zinc-500">Slug</DescriptionTerm>
-                        <DescriptionDetails className="font-mono text-xs text-zinc-900">
-                          {selectedVehicle.slug}
-                        </DescriptionDetails>
-                      </Box>
-                      <Box className="flex justify-between gap-4 border-b border-zinc-100 pb-2">
-                        <DescriptionTerm className="text-zinc-500">Quilometragem</DescriptionTerm>
-                        <DescriptionDetails className="font-semibold text-zinc-900">
-                          {formatKm(selectedVehicle.km)}
-                        </DescriptionDetails>
-                      </Box>
-                      <Box className="flex justify-between gap-4 border-b border-zinc-100 pb-2">
-                        <DescriptionTerm className="text-zinc-500">Câmbio</DescriptionTerm>
-                        <DescriptionDetails className="font-semibold text-zinc-900">
-                          {selectedVehicle.transmission}
-                        </DescriptionDetails>
-                      </Box>
-                      <Box className="flex justify-between gap-4 border-b border-zinc-100 pb-2">
-                        <DescriptionTerm className="text-zinc-500">Combustível</DescriptionTerm>
-                        <DescriptionDetails className="font-semibold text-zinc-900">
-                          {selectedVehicle.fuel}
-                        </DescriptionDetails>
-                      </Box>
-                      <Box className="flex justify-between gap-4 border-b border-zinc-100 pb-2">
-                        <DescriptionTerm className="text-zinc-500">Cor</DescriptionTerm>
-                        <DescriptionDetails className="font-semibold text-zinc-900">
-                          {selectedVehicle.color}
-                        </DescriptionDetails>
-                      </Box>
-                      <Box className="flex justify-between gap-4 border-b border-zinc-100 pb-2">
-                        <DescriptionTerm className="text-zinc-500">Cadastrado em</DescriptionTerm>
-                        <DescriptionDetails className="text-xs text-zinc-700">
-                          {new Date(selectedVehicle.createdAt).toLocaleString("pt-BR")}
-                        </DescriptionDetails>
-                      </Box>
-                      <Box className="flex justify-between gap-4">
-                        <DescriptionTerm className="text-zinc-500">Última atualização</DescriptionTerm>
-                        <DescriptionDetails className="text-xs text-zinc-700">
-                          {new Date(selectedVehicle.updatedAt).toLocaleString("pt-BR")}
-                        </DescriptionDetails>
-                      </Box>
-                    </DescriptionList>
-                  </Card>
-
-                  <Card variant="outlined" className="border-zinc-200 bg-white p-6">
-                    <Heading level={2} className="text-sm font-bold uppercase tracking-wide text-zinc-500">
-                      Ações rápidas de status
-                    </Heading>
-                    <Box className="mt-4 flex flex-col gap-2">
-                      {selectedVehicle.status !== "disponivel" && (
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          fullWidth
-                          disabled={busyId === selectedVehicle.id}
-                          onClick={() => handleStatusChange(selectedVehicle.id, "disponivel")}
-                        >
-                          Marcar como Disponível
-                        </Button>
-                      )}
-                      {selectedVehicle.status !== "reservado" && (
-                        <Button
-                          type="button"
-                          variant="tertiary"
-                          fullWidth
-                          disabled={busyId === selectedVehicle.id}
-                          onClick={() => handleStatusChange(selectedVehicle.id, "reservado")}
-                        >
-                          Marcar como Reservado
-                        </Button>
-                      )}
-                      {selectedVehicle.status !== "vendido" && (
-                        <Button
-                          type="button"
-                          variant="primary"
-                          fullWidth
-                          disabled={busyId === selectedVehicle.id}
-                          onClick={() => handleStatusChange(selectedVehicle.id, "vendido")}
-                        >
-                          Marcar como Vendido
-                        </Button>
-                      )}
-                      <Button
-                        type="button"
-                        variant="danger"
-                        fullWidth
-                        disabled={busyId === selectedVehicle.id}
-                        startIcon={<TrashIcon className="h-4 w-4" aria-hidden="true" />}
-                        onClick={() =>
-                          handleDelete(
-                            selectedVehicle.id,
-                            `${selectedVehicle.brand} ${selectedVehicle.model}`
-                          )
-                        }
-                      >
-                        Excluir veículo
-                      </Button>
-                    </Box>
-                  </Card>
-                </Box>
-              </Box>
-            </Box>
-          )}
-
-          {/* Tab 4: Create / Edit form */}
-          {activeTab === "form" && (
             <Box className="grid gap-6 xl:grid-cols-12">
-              <Card
-                variant="outlined"
-                className="border-zinc-200 bg-white p-6 xl:col-span-8"
-              >
+              <Card variant="outlined" className="border-zinc-200 bg-white p-6 xl:col-span-8">
                 <form onSubmit={handleSubmitForm} className="space-y-6">
                   <Box>
-                    <Heading level={2} className="text-sm font-bold uppercase tracking-wide text-zinc-500">
-                      Dados do veículo
+                    <Heading
+                      level={2}
+                      className="text-xs font-bold uppercase tracking-wider text-zinc-500"
+                    >
+                      1. Identificação e ficha técnica
                     </Heading>
                     <Box className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                       <Input
@@ -1002,7 +959,7 @@ export function AdminDashboard({
                         placeholder="Ex.: 1.0 Comfort Plus"
                       />
                       <Input
-                        label="Ano"
+                        label="Ano (fab/mod)"
                         required
                         value={year}
                         onChange={(e) => setYear(e.target.value)}
@@ -1023,14 +980,14 @@ export function AdminDashboard({
                       <Select
                         label="Categoria"
                         value={category}
-                        onValueChange={(value) => setCategory((value ?? "Hatch") as VehicleCategory)}
+                        onValueChange={(v) => setCategory((v ?? "Hatch") as VehicleCategory)}
                         options={CATEGORIES.map((c) => ({ label: c, value: c }))}
                       />
                       <Select
                         label="Câmbio"
                         value={transmission}
-                        onValueChange={(value) =>
-                          setTransmission((value ?? "Manual") as VehicleTransmission)
+                        onValueChange={(v) =>
+                          setTransmission((v ?? "Manual") as VehicleTransmission)
                         }
                         options={[
                           { label: "Manual", value: "Manual" },
@@ -1040,7 +997,7 @@ export function AdminDashboard({
                       <Select
                         label="Combustível"
                         value={fuel}
-                        onValueChange={(value) => setFuel((value ?? "Flex") as VehicleFuel)}
+                        onValueChange={(v) => setFuel((v ?? "Flex") as VehicleFuel)}
                         options={[
                           { label: "Flex", value: "Flex" },
                           { label: "Gasolina", value: "Gasolina" },
@@ -1052,8 +1009,11 @@ export function AdminDashboard({
                   </Box>
 
                   <Box className="border-t border-zinc-100 pt-5">
-                    <Heading level={2} className="text-sm font-bold uppercase tracking-wide text-zinc-500">
-                      Preço, status e mídia
+                    <Heading
+                      level={2}
+                      className="text-xs font-bold uppercase tracking-wider text-zinc-500"
+                    >
+                      2. Precificação, status e mídia
                     </Heading>
                     <Box className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                       <CurrencyInput
@@ -1067,11 +1027,9 @@ export function AdminDashboard({
                         placeholder="R$ 0,00"
                       />
                       <Select
-                        label="Status"
+                        label="Status no pátio"
                         value={status}
-                        onValueChange={(value) =>
-                          setStatus((value ?? "disponivel") as VehicleStatus)
-                        }
+                        onValueChange={(v) => setStatus((v ?? "disponivel") as VehicleStatus)}
                         options={[
                           { label: "Disponível", value: "disponivel" },
                           { label: "Reservado", value: "reservado" },
@@ -1079,40 +1037,34 @@ export function AdminDashboard({
                         ]}
                       />
                       <Input
-                        label="Destaque (badge)"
+                        label="Selo de destaque"
                         value={highlight}
                         onChange={(e) => setHighlight(e.target.value)}
-                        placeholder="Ex.: Baixa km"
+                        placeholder="Ex.: Baixa km, Único dono"
                       />
                       <Box className="sm:col-span-2 lg:col-span-3">
                         <Input
-                          label="URL ou caminho da foto"
+                          label="Foto principal (caminho local ou HTTPS)"
                           value={imageUrl}
                           onChange={(e) => setImageUrl(e.target.value)}
-                          placeholder="/vehicles/foto.jpg ou https://..."
-                          hint="Use caminhos relativos em /public/vehicles/ ou URLs https:// seguras."
+                          placeholder="/vehicles/hyundai-hb20-2021.jpg"
+                          hint="Aceita arquivos em /public/vehicles/ ou URLs https://."
                         />
                       </Box>
                       <Box className="sm:col-span-2 lg:col-span-3">
                         <Input
-                          label="Descrição"
+                          label="Observações comerciais / descrição"
                           value={description}
                           onChange={(e) => setDescription(e.target.value)}
-                          placeholder="Estado de conservação, diferenciais e histórico"
+                          placeholder="Estado geral, revisões, opcionais principais..."
                         />
                       </Box>
                     </Box>
                   </Box>
 
                   <Box className="flex flex-wrap gap-2 border-t border-zinc-100 pt-5">
-                    <Button
-                      type="submit"
-                      variant="primary"
-                      size="lg"
-                      loading={submitting}
-                      startIcon={<PlusIcon className="h-4 w-4" aria-hidden="true" />}
-                    >
-                      {editingId ? "Salvar alterações" : "Publicar veículo"}
+                    <Button type="submit" variant="primary" size="lg" loading={submitting}>
+                      {editingId ? "Salvar alterações" : "Publicar no estoque"}
                     </Button>
                     <Button
                       type="button"
@@ -1120,7 +1072,7 @@ export function AdminDashboard({
                       size="lg"
                       onClick={() => {
                         resetForm();
-                        setActiveTab("inventory");
+                        setSection("inventory");
                       }}
                     >
                       Cancelar
@@ -1130,10 +1082,13 @@ export function AdminDashboard({
               </Card>
 
               {/* Live preview card */}
-              <Card variant="outlined" className="h-fit overflow-hidden border-zinc-200 bg-white xl:col-span-4">
+              <Card
+                variant="outlined"
+                className="h-fit overflow-hidden border-zinc-200 bg-white xl:col-span-4"
+              >
                 <Box className="border-b border-zinc-100 px-5 py-3">
-                  <Text className="text-xs font-bold uppercase tracking-wide text-zinc-500">
-                    Prévia na vitrine
+                  <Text className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+                    Prévia do card
                   </Text>
                 </Box>
                 <Box className="flex aspect-[16/10] w-full items-center justify-center bg-zinc-950">
@@ -1152,22 +1107,207 @@ export function AdminDashboard({
                     <Text className="text-base font-extrabold text-zinc-950">
                       {(brand || "Marca") + " " + (model || "Modelo")}
                     </Text>
-                    <Badge tone={STATUS_BADGE_TONE[status]} appearance="soft">
+                    <Badge tone={STATUS_TONES[status]} appearance="soft">
                       {STATUS_LABELS[status]}
                     </Badge>
                   </Box>
                   <Text className="text-xs text-zinc-500">
                     {version || "Versão"} · {year} · {color}
                   </Text>
-                  <Text className="mt-3 text-xl font-extrabold text-zinc-950">
+                  <Text className="mt-3 text-2xl font-extrabold text-zinc-950">
                     {formatPriceBRL(Math.round(priceNumeric))}
                   </Text>
                 </Box>
               </Card>
             </Box>
-          )}
-        </Box>
+          </>
+        )}
       </Box>
-    </Box>
+
+      {/* INTERNAL ADMIN VEHICLE DRAWER (opens on "Ficha" without leaving the table!) */}
+      <Drawer
+        open={inspectedVehicle !== null}
+        onOpenChange={(open) => {
+          if (!open) setInspectedId(null);
+        }}
+        side="right"
+        title={
+          inspectedVehicle
+            ? `${inspectedVehicle.brand} ${inspectedVehicle.model}`
+            : "Ficha do veículo"
+        }
+        description={
+          inspectedVehicle
+            ? `${inspectedVehicle.version || inspectedVehicle.category} · ID ${inspectedVehicle.id}`
+            : undefined
+        }
+        footer={
+          inspectedVehicle ? (
+            <Box className="flex w-full flex-wrap items-center justify-between gap-2">
+              <Button
+                type="button"
+                variant="danger"
+                size="sm"
+                startIcon={<TrashIcon className="h-4 w-4" aria-hidden="true" />}
+                onClick={() => setDeleteTarget(inspectedVehicle)}
+              >
+                Excluir
+              </Button>
+              <Box className="flex flex-wrap gap-2">
+                <ButtonLink
+                  href={`/estoque/${inspectedVehicle.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  variant="tertiary"
+                  size="sm"
+                  startIcon={<ExternalLinkIcon className="h-4 w-4" aria-hidden="true" />}
+                >
+                  Anúncio público
+                </ButtonLink>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  startIcon={<EditIcon className="h-4 w-4" aria-hidden="true" />}
+                  onClick={() => startEdit(inspectedVehicle)}
+                >
+                  Editar cadastro
+                </Button>
+              </Box>
+            </Box>
+          ) : undefined
+        }
+      >
+        {inspectedVehicle && (
+          <Box className="space-y-5">
+            <Box className="overflow-hidden rounded-xl border border-zinc-200 bg-zinc-950">
+              {inspectedVehicle.images[0] ? (
+                <img
+                  src={inspectedVehicle.images[0]}
+                  alt={`${inspectedVehicle.brand} ${inspectedVehicle.model}`}
+                  className="aspect-[16/10] w-full object-cover"
+                />
+              ) : (
+                <Box className="flex aspect-[16/10] items-center justify-center">
+                  <BrandBadge brand={inspectedVehicle.brand} size="lg" />
+                </Box>
+              )}
+            </Box>
+
+            {/* Quick status switcher inside drawer */}
+            <Box>
+              <Text className="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-500">
+                Status operacional
+              </Text>
+              <SegmentedControl
+                label="Alterar status do veículo"
+                size="sm"
+                fullWidth
+                value={inspectedVehicle.status}
+                onValueChange={(val) =>
+                  handleStatusChange(inspectedVehicle.id, val as VehicleStatus)
+                }
+                options={[
+                  { value: "disponivel", label: "Disponível" },
+                  { value: "reservado", label: "Reservado" },
+                  { value: "vendido", label: "Vendido" },
+                ]}
+              />
+            </Box>
+
+            {/* Desk quick financing reference for salesperson */}
+            {inspectedFinancing && (
+              <Box className="rounded-xl bg-zinc-950 p-4 text-white">
+                <Text className="text-[11px] font-bold uppercase tracking-wider text-red-400">
+                  Referência rápida de balcão (20% entrada · 48x)
+                </Text>
+                <Box className="mt-2 grid grid-cols-3 gap-2">
+                  <Box>
+                    <Text className="text-[11px] text-zinc-400">Venda</Text>
+                    <Text className="text-sm font-extrabold text-white">
+                      {formatPriceBRL(inspectedVehicle.price)}
+                    </Text>
+                  </Box>
+                  <Box>
+                    <Text className="text-[11px] text-zinc-400">Entrada (20%)</Text>
+                    <Text className="text-sm font-bold text-zinc-200">
+                      {formatPriceBRL(inspectedFinancing.downPayment)}
+                    </Text>
+                  </Box>
+                  <Box>
+                    <Text className="text-[11px] text-zinc-400">48x estimadas</Text>
+                    <Text className="text-sm font-extrabold text-emerald-400">
+                      {formatPriceBRL(inspectedFinancing.estimatedInstallment)}
+                    </Text>
+                  </Box>
+                </Box>
+              </Box>
+            )}
+
+            {/* Technical & audit record */}
+            <DescriptionList className="divide-y divide-zinc-100 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-2 text-xs">
+              <Box className="flex justify-between py-2">
+                <DescriptionTerm className="text-zinc-500">Ano / Cor</DescriptionTerm>
+                <DescriptionDetails className="font-semibold text-zinc-900">
+                  {inspectedVehicle.year} · {inspectedVehicle.color}
+                </DescriptionDetails>
+              </Box>
+              <Box className="flex justify-between py-2">
+                <DescriptionTerm className="text-zinc-500">Quilometragem</DescriptionTerm>
+                <DescriptionDetails className="font-semibold text-zinc-900">
+                  {formatKm(inspectedVehicle.km)}
+                </DescriptionDetails>
+              </Box>
+              <Box className="flex justify-between py-2">
+                <DescriptionTerm className="text-zinc-500">Câmbio / Combustível</DescriptionTerm>
+                <DescriptionDetails className="font-semibold text-zinc-900">
+                  {inspectedVehicle.transmission} · {inspectedVehicle.fuel}
+                </DescriptionDetails>
+              </Box>
+              <Box className="flex justify-between py-2">
+                <DescriptionTerm className="text-zinc-500">Slug da URL</DescriptionTerm>
+                <DescriptionDetails className="font-mono text-zinc-700">
+                  /estoque/{inspectedVehicle.slug}
+                </DescriptionDetails>
+              </Box>
+              <Box className="flex justify-between py-2">
+                <DescriptionTerm className="text-zinc-500">Última atualização</DescriptionTerm>
+                <DescriptionDetails className="text-zinc-700">
+                  {new Date(inspectedVehicle.updatedAt).toLocaleString("pt-BR")}
+                </DescriptionDetails>
+              </Box>
+            </DescriptionList>
+
+            {inspectedVehicle.description && (
+              <Box>
+                <Text className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+                  Observações internas / descrição
+                </Text>
+                <Text className="mt-1 text-sm text-zinc-700">{inspectedVehicle.description}</Text>
+              </Box>
+            )}
+          </Box>
+        )}
+      </Drawer>
+
+      {/* SAFE DESTRUCTIVE CONFIRMATION MODAL */}
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        tone="danger"
+        title={
+          deleteTarget
+            ? `Excluir ${deleteTarget.brand} ${deleteTarget.model}?`
+            : "Excluir veículo?"
+        }
+        description="Esta ação remove permanentemente o veículo do estoque e não pode ser desfeita. Caso o carro tenha sido vendido, prefira alterar o status para Vendido."
+        confirmLabel="Sim, excluir permanentemente"
+        cancelLabel="Cancelar"
+        loading={deleteTarget !== null && busyId === deleteTarget.id}
+        onConfirm={confirmDeleteVehicle}
+      />
+    </AppShell>
   );
 }
