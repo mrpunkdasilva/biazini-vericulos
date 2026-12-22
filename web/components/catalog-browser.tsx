@@ -19,6 +19,7 @@ import {
   Heading,
   Input,
   LayoutGridIcon,
+  Link,
   PaletteIcon,
   Region,
   RotateCcwIcon,
@@ -384,53 +385,67 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
                   variant="elevated"
                   className="group flex h-full flex-col overflow-hidden border border-zinc-200 bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-lg"
                 >
-                  <Card.MediaFrame
-                    className="relative aspect-[16/10] w-full overflow-hidden bg-gradient-to-br from-zinc-900 via-zinc-950 to-black"
-                    topLeft={
-                      <Badge tone="neutral" appearance="solid" className="shadow-sm">
-                        {vehicle.category}
-                      </Badge>
-                    }
-                    topRight={
-                      vehicle.status === "reservado" ? (
-                        <Badge tone="warning" appearance="solid" className="shadow-sm">
-                          Reservado
-                        </Badge>
-                      ) : vehicle.highlight ? (
-                        <Badge tone="danger" appearance="solid" className="shadow-sm">
-                          {vehicle.highlight}
-                        </Badge>
-                      ) : undefined
-                    }
+                  <Link
+                    href={`/estoque/${vehicle.slug}`}
+                    variant="inherit"
+                    underline="none"
+                    className="block"
                   >
-                    {vehicle.images[0] ? (
-                      <img
-                        src={vehicle.images[0]}
-                        alt={`${vehicleTitle} ${vehicle.year}`}
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                    ) : (
-                      <Box className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[radial-gradient(circle_at_50%_40%,rgba(220,38,38,0.18),transparent_65%)] p-6 text-center">
-                        <BrandBadge brand={vehicle.brand} size="md" />
-                        <Span className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-                          {vehicle.brand} · {vehicle.year}
-                        </Span>
-                        <Span className="text-[11px] text-zinc-500">
-                          Fotos reais sob consulta no WhatsApp
-                        </Span>
-                      </Box>
-                    )}
-                  </Card.MediaFrame>
+                    <Card.MediaFrame
+                      className="relative aspect-[16/10] w-full overflow-hidden bg-gradient-to-br from-zinc-900 via-zinc-950 to-black"
+                      topLeft={
+                        <Badge tone="neutral" appearance="solid" className="shadow-sm">
+                          {vehicle.category}
+                        </Badge>
+                      }
+                      topRight={
+                        vehicle.status === "reservado" ? (
+                          <Badge tone="warning" appearance="solid" className="shadow-sm">
+                            Reservado
+                          </Badge>
+                        ) : vehicle.highlight ? (
+                          <Badge tone="danger" appearance="solid" className="shadow-sm">
+                            {vehicle.highlight}
+                          </Badge>
+                        ) : undefined
+                      }
+                    >
+                      {vehicle.images[0] ? (
+                        <img
+                          src={vehicle.images[0]}
+                          alt={`${vehicleTitle} ${vehicle.year}`}
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      ) : (
+                        <Box className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[radial-gradient(circle_at_50%_40%,rgba(220,38,38,0.18),transparent_65%)] p-6 text-center">
+                          <BrandBadge brand={vehicle.brand} size="md" />
+                          <Span className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+                            {vehicle.brand} · {vehicle.year}
+                          </Span>
+                          <Span className="text-[11px] text-zinc-500">
+                            Fotos reais sob consulta no WhatsApp
+                          </Span>
+                        </Box>
+                      )}
+                    </Card.MediaFrame>
+                  </Link>
 
                   <Box className="flex flex-1 flex-col p-5">
                     <Box className="flex items-start justify-between gap-3">
                       <Box className="min-w-0">
-                        <Heading
-                          level={2}
-                          className="truncate text-lg font-extrabold tracking-tight text-zinc-950"
+                        <Link
+                          href={`/estoque/${vehicle.slug}`}
+                          variant="inherit"
+                          underline="hover"
+                          className="block"
                         >
-                          {vehicleTitle}
-                        </Heading>
+                          <Heading
+                            level={2}
+                            className="truncate text-lg font-extrabold tracking-tight text-zinc-950"
+                          >
+                            {vehicleTitle}
+                          </Heading>
+                        </Link>
                         <Text className="truncate text-sm text-zinc-500">{vehicle.version}</Text>
                       </Box>
                       <Badge tone="neutral" appearance="soft" className="shrink-0 font-semibold">

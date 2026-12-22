@@ -528,27 +528,35 @@ export function AdminDashboard({
         sortable: true,
         sortValue: (row) => `${row.brand} ${row.model}`,
         cell: (row) => (
-          <Box className="flex items-center gap-3 py-1">
-            <Box className="flex h-12 w-18 shrink-0 items-center justify-center overflow-hidden rounded-md border border-zinc-200 bg-zinc-950">
-              {row.images[0] ? (
-                <img
-                  src={row.images[0]}
-                  alt={`${row.brand} ${row.model}`}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <BrandBadge brand={row.brand} size="sm" />
-              )}
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            onClick={() => setInspectedId(row.id)}
+            className="h-auto w-full justify-start p-0 text-left no-underline hover:no-underline"
+          >
+            <Box className="flex items-center gap-3 py-1">
+              <Box className="flex h-12 w-18 shrink-0 items-center justify-center overflow-hidden rounded-md border border-zinc-200 bg-zinc-950">
+                {row.images[0] ? (
+                  <img
+                    src={row.images[0]}
+                    alt={`${row.brand} ${row.model}`}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <BrandBadge brand={row.brand} size="sm" />
+                )}
+              </Box>
+              <Box className="min-w-0">
+                <Text className="truncate text-sm font-bold text-zinc-950 hover:text-red-600">
+                  {row.brand} {row.model}
+                </Text>
+                <Text className="truncate text-xs text-zinc-500">
+                  {row.version || row.category} · {row.color}
+                </Text>
+              </Box>
             </Box>
-            <Box className="min-w-0">
-              <Text className="truncate text-sm font-bold text-zinc-950">
-                {row.brand} {row.model}
-              </Text>
-              <Text className="truncate text-xs text-zinc-500">
-                {row.version || row.category} · {row.color}
-              </Text>
-            </Box>
-          </Box>
+          </Button>
         ),
       },
       {
