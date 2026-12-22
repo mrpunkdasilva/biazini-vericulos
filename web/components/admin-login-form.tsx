@@ -3,15 +3,21 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  ArrowLeftIcon,
   Badge,
   Box,
   Button,
+  ButtonLink,
   Card,
+  CheckCircleIcon,
   Container,
   Heading,
   Input,
+  List,
+  ListItem,
   LockIcon,
   Region,
+  ShieldCheckIcon,
   Text,
 } from "@opalacorp/ametista";
 
@@ -50,51 +56,124 @@ export function AdminLoginForm() {
   }
 
   return (
-    <Region className="bg-zinc-50 py-16">
+    <Region className="flex flex-1 items-center bg-zinc-50 py-12 lg:py-16">
       <Container className="flex justify-center">
-        <Card variant="elevated" className="w-full max-w-md border-zinc-200 bg-white p-6 sm:p-8">
-          <Box className="mb-6 flex flex-col items-center text-center">
-            <Badge tone="danger" appearance="soft">
-              <LockIcon className="mr-1.5 inline h-3.5 w-3.5" aria-hidden="true" />
-              Área restrita
-            </Badge>
-            <Heading level={1} className="mt-3 text-2xl font-bold text-zinc-950">
-              Painel da Biazini Veículos
-            </Heading>
-            <Text className="mt-1 text-sm text-zinc-600">
-              Acesse para cadastrar novos veículos ou atualizar status do estoque.
-            </Text>
+        <Card
+          variant="elevated"
+          className="grid w-full max-w-4xl overflow-hidden border border-zinc-200 bg-white lg:grid-cols-12"
+        >
+          {/* Left brand panel */}
+          <Box className="flex flex-col justify-between bg-gradient-to-br from-zinc-900 via-zinc-950 to-black p-8 text-white lg:col-span-5">
+            <Box>
+              <Box className="mb-6 flex justify-center rounded-xl bg-black p-4">
+                <img
+                  src="/logo.jpeg"
+                  alt="Biazini Veículos — Logo oficial"
+                  width={220}
+                  height={110}
+                  className="h-20 w-auto object-contain"
+                />
+              </Box>
+              <Badge tone="danger" appearance="soft">
+                <LockIcon className="mr-1.5 inline h-3.5 w-3.5" aria-hidden="true" />
+                Gestão de estoque
+              </Badge>
+              <Heading level={2} className="mt-4 text-xl font-bold text-white">
+                Controle rápido pelo celular ou computador
+              </Heading>
+              <List className="mt-4 space-y-2.5">
+                <ListItem className="flex items-start gap-2">
+                  <CheckCircleIcon
+                    className="mt-0.5 h-4 w-4 shrink-0 text-red-500"
+                    aria-hidden="true"
+                  />
+                  <Text className="text-xs text-zinc-300">
+                    Cadastre veículos em menos de 2 minutos
+                  </Text>
+                </ListItem>
+                <ListItem className="flex items-start gap-2">
+                  <CheckCircleIcon
+                    className="mt-0.5 h-4 w-4 shrink-0 text-red-500"
+                    aria-hidden="true"
+                  />
+                  <Text className="text-xs text-zinc-300">
+                    Marque como reservado ou vendido em 1 clique
+                  </Text>
+                </ListItem>
+                <ListItem className="flex items-start gap-2">
+                  <ShieldCheckIcon
+                    className="mt-0.5 h-4 w-4 shrink-0 text-red-500"
+                    aria-hidden="true"
+                  />
+                  <Text className="text-xs text-zinc-300">
+                    Acesso protegido com sessão criptografada
+                  </Text>
+                </ListItem>
+              </List>
+            </Box>
+
+            <Box className="mt-8 border-t border-zinc-800 pt-4">
+              <Text className="text-[11px] text-zinc-400">
+                Rua Doutor Hamilton Prado, 801 · Franco da Rocha, SP
+              </Text>
+            </Box>
           </Box>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <Input
-              label="E-mail"
-              type="email"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="admin@biaziniveiculos.com.br"
-            />
-
-            <Input
-              label="Senha"
-              type="password"
-              required
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="Digite sua senha"
-            />
-
-            {error && (
-              <Text role="alert" className="text-sm font-medium text-red-600">
-                {error}
+          {/* Right login form */}
+          <Box className="flex flex-col justify-center p-8 lg:col-span-7 lg:p-10">
+            <Box className="mb-6">
+              <Heading level={1} className="text-2xl font-extrabold tracking-tight text-zinc-950">
+                Entrar no painel
+              </Heading>
+              <Text className="mt-1 text-sm text-zinc-500">
+                Informe suas credenciais de administrador para gerenciar o estoque da Biazini
+                Veículos.
               </Text>
-            )}
+            </Box>
 
-            <Button type="submit" variant="primary" size="lg" fullWidth loading={loading}>
-              Entrar no painel
-            </Button>
-          </form>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <Input
+                label="E-mail"
+                type="email"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="admin@biaziniveiculos.com.br"
+              />
+
+              <Input
+                label="Senha"
+                type="password"
+                required
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="Digite sua senha"
+              />
+
+              {error && (
+                <Text role="alert" className="text-sm font-medium text-red-600">
+                  {error}
+                </Text>
+              )}
+
+              <Box className="pt-2">
+                <Button type="submit" variant="primary" size="lg" fullWidth loading={loading}>
+                  Entrar no painel
+                </Button>
+              </Box>
+            </form>
+
+            <Box className="mt-6 flex justify-center border-t border-zinc-100 pt-5">
+              <ButtonLink
+                href="/"
+                variant="tertiary"
+                size="sm"
+                startIcon={<ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />}
+              >
+                Voltar para o site público
+              </ButtonLink>
+            </Box>
+          </Box>
         </Card>
       </Container>
     </Region>

@@ -31,9 +31,14 @@ const BIAZINI_THEME_TOKENS: ThemeTokens = {
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
-    <AmetistaProvider skin="rubi" density="comfortable" tokens={BIAZINI_THEME_TOKENS}>
+    <AmetistaProvider
+      skin="rubi"
+      density="comfortable"
+      tokens={BIAZINI_THEME_TOKENS}
+      className="flex min-h-screen flex-col"
+    >
       <Header />
-      <Main>{children}</Main>
+      <Main className="flex flex-1 flex-col">{children}</Main>
       <Footer />
     </AmetistaProvider>
   );
