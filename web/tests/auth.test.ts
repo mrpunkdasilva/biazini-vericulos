@@ -12,9 +12,13 @@ import {
 import { checkLoginRateLimit, resetLoginRateLimit } from "@/lib/rate-limit";
 
 const SESSIONS_FILE = path.join(process.cwd(), "data", "sessions.json");
+const ORIGINAL_ENV = { ...process.env };
 
 describe("admin session tokens and server-side store", () => {
   beforeEach(() => {
+    process.env.ADMIN_EMAIL = "admin@biaziniveiculos.com.br";
+    process.env.ADMIN_PASSWORD = "TestStrong#Password2026";
+    process.env.AUTH_SECRET = "test-secret-with-at-least-32-characters-1234";
     resetSessionsForTests();
     if (fs.existsSync(SESSIONS_FILE)) {
       fs.unlinkSync(SESSIONS_FILE);
@@ -22,6 +26,7 @@ describe("admin session tokens and server-side store", () => {
   });
 
   afterEach(() => {
+    process.env = { ...ORIGINAL_ENV };
     resetSessionsForTests();
     if (fs.existsSync(SESSIONS_FILE)) {
       fs.unlinkSync(SESSIONS_FILE);
@@ -62,8 +67,10 @@ describe("admin session tokens and server-side store", () => {
     expect(verifySessionToken(undefined)).toBeNull();
   });
 
-  it("verifies valid dev credentials and rejects invalid ones", () => {
-    expect(verifyAdminCredentials("admin@biaziniveiculos.com.br", "biazini2026")).toEqual({
+  it("verifies valid credentials and rejects invalid ones", () => {
+    expect(
+      verifyAdminCredentials("admin@biaziniveiculos.com.br", "TestStrong#Password2026")
+    ).toEqual({
       email: "admin@biaziniveiculos.com.br",
     });
     expect(verifyAdminCredentials("admin@biaziniveiculos.com.br", "wrong")).toBeNull();

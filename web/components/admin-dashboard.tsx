@@ -26,6 +26,7 @@ import {
   EditIcon,
   ExternalLinkIcon,
   EyeIcon,
+  FileUpload,
   Heading,
   Input,
   KpiGrid,
@@ -43,6 +44,7 @@ import {
   Text,
   TrashIcon,
   TrendingUpIcon,
+  type UploadedFileItem,
   useToast,
 } from "@opalacorp/ametista";
 import { BrandBadge } from "@/components/brand-badge";
@@ -110,7 +112,10 @@ export function AdminDashboard({
   const [status, setStatus] = useState<VehicleStatus>("disponivel");
   const [highlight, setHighlight] = useState("");
   const [description, setDescription] = useState("");
-  const [imageUrl, setImageUrl] = useState("");
+  const [uploadedImages, setUploadedImages] = useState<string[]>([]);
+  const [uploadFiles, setUploadFiles] = useState<UploadedFileItem[]>([]);
+  const [manualImageUrl, setManualImageUrl] = useState("");
+  const [uploadingPhotos, setUploadingPhotos] = useState(false);
 
   const inspectedVehicle = useMemo(
     () => vehicles.find((v) => v.id === inspectedId) ?? null,
@@ -291,7 +296,9 @@ export function AdminDashboard({
     setStatus("disponivel");
     setHighlight("");
     setDescription("");
-    setImageUrl("");
+    setUploadedImages([]);
+    setUploadFiles([]);
+    setManualImageUrl("");
   }
 
   function startCreate() {
@@ -316,8 +323,86 @@ export function AdminDashboard({
     setStatus(vehicle.status);
     setHighlight(vehicle.highlight ?? "");
     setDescription(vehicle.description ?? "");
-    setImageUrl(vehicle.images[0] ?? "");
+    setUploadedImages(vehicle.images);
+    setUploadFiles([]);
+    setManualImageUrl("");
     setSection("form");
+  }
+
+  async function handleFilesChange(nextFiles: UploadedFileItem[]) {
+    setUploadFiles(nextFiles);
+
+    const pending = nextFiles.filter(
+      (item) => item.file && (!item.status || item.status === "idle")
+    );
+    if (pending.length === 0) return;
+
+    setUploadingPhotos(true);
+    for (const item of pending) {
+      if (!item.file) continue;
+
+      setUploadFiles((prev) =>
+        prev.map((f) => (f.id === item.id ? { ...f, status: "uploading", progress: 45 } : f))
+      );
+
+      try {
+        const body = new FormData();
+        body.append("file", item.file);
+
+        const response = await fetch("/api/upload", {
+          method: "POST",
+          body,
+        });
+
+        if (!response.ok) {
+          const err = (await response.json().catch(() => ({}))) as { error?: string };
+          const msg = err.error ?? "Erro ao enviar foto.";
+          setUploadFiles((prev) =>
+            prev.map((f) =>
+              f.id === item.id ? { ...f, status: "error", errorMessage: msg, progress: 0 } : f
+            )
+          );
+          toast({ message: msg, tone: "danger" });
+          continue;
+        }
+
+        const data = (await response.json()) as { url: string };
+        setUploadFiles((prev) =>
+          prev.map((f) =>
+            f.id === item.id
+              ? { ...f, status: "done", progress: 100, previewUrl: data.url }
+              : f
+          )
+        );
+        setUploadedImages((prev) => (prev.includes(data.url) ? prev : [...prev, data.url]));
+        toast({ message: `${item.name} enviada para o Cloudinary.` });
+      } catch {
+        setUploadFiles((prev) =>
+          prev.map((f) =>
+            f.id === item.id
+              ? { ...f, status: "error", errorMessage: "Falha de conexão.", progress: 0 }
+              : f
+          )
+        );
+        toast({ message: `Falha ao enviar ${item.name}.`, tone: "danger" });
+      }
+    }
+    setUploadingPhotos(false);
+  }
+
+  function addManualImageUrl() {
+    const trimmed = manualImageUrl.trim();
+    if (!trimmed) return;
+    setUploadedImages((prev) => (prev.includes(trimmed) ? prev : [...prev, trimmed]));
+    setManualImageUrl("");
+  }
+
+  function removeUploadedImage(url: string) {
+    setUploadedImages((prev) => prev.filter((item) => item !== url));
+  }
+
+  function setPrimaryImage(url: string) {
+    setUploadedImages((prev) => [url, ...prev.filter((item) => item !== url)]);
   }
 
   async function handleSubmitForm(event: React.FormEvent<HTMLFormElement>) {
@@ -325,6 +410,10 @@ export function AdminDashboard({
     setSubmitting(true);
 
     try {
+      const mergedImages = manualImageUrl.trim()
+        ? Array.from(new Set([...uploadedImages, manualImageUrl.trim()]))
+        : uploadedImages;
+
       const payload = {
         brand,
         model,
@@ -339,7 +428,7 @@ export function AdminDashboard({
         status,
         highlight: highlight || undefined,
         description: description || undefined,
-        images: imageUrl.trim() ? [imageUrl.trim()] : [],
+        images: mergedImages,
       };
 
       const isEditing = editingId !== null;
@@ -1042,14 +1131,89 @@ export function AdminDashboard({
                         onChange={(e) => setHighlight(e.target.value)}
                         placeholder="Ex.: Baixa km, Único dono"
                       />
-                      <Box className="sm:col-span-2 lg:col-span-3">
-                        <Input
-                          label="Foto principal (caminho local ou HTTPS)"
-                          value={imageUrl}
-                          onChange={(e) => setImageUrl(e.target.value)}
-                          placeholder="/vehicles/hyundai-hb20-2021.jpg"
-                          hint="Aceita arquivos em /public/vehicles/ ou URLs https://."
+                      <Box className="space-y-4 sm:col-span-2 lg:col-span-3">
+                        <FileUpload
+                          label="Fotos do veículo (Cloudinary)"
+                          accept="image/jpeg,image/png,image/webp"
+                          multiple
+                          maxFiles={8}
+                          maxSizeBytes={5 * 1024 * 1024}
+                          files={uploadFiles}
+                          onFilesChange={handleFilesChange}
+                          onReject={(reasons) =>
+                            toast({ message: reasons[0] ?? "Arquivo inválido.", tone: "danger" })
+                          }
+                          dropzoneTitle="Arraste fotos aqui ou clique para enviar"
+                          dropzoneDescription="JPG, PNG ou WebP até 5 MB por arquivo — envio automático para o Cloudinary"
+                          browseLabel="Selecionar fotos"
+                          disabled={uploadingPhotos}
                         />
+
+                        {uploadedImages.length > 0 && (
+                          <Box className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+                            <Text className="text-xs font-bold uppercase tracking-wider text-zinc-600">
+                              Fotos vinculadas ({uploadedImages.length})
+                            </Text>
+                            <Box className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
+                              {uploadedImages.map((url, idx) => (
+                                <Box
+                                  key={url}
+                                  className="overflow-hidden rounded-lg border border-zinc-200 bg-white"
+                                >
+                                  <img
+                                    src={url}
+                                    alt={`Foto ${idx + 1} do veículo`}
+                                    className="aspect-[16/10] w-full object-cover"
+                                  />
+                                  <Box className="flex items-center justify-between gap-1 p-2">
+                                    {idx === 0 ? (
+                                      <Badge tone="danger" appearance="soft">
+                                        Capa
+                                      </Badge>
+                                    ) : (
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="link"
+                                        onClick={() => setPrimaryImage(url)}
+                                      >
+                                        Usar como capa
+                                      </Button>
+                                    )}
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="tertiary"
+                                      aria-label={`Remover foto ${idx + 1}`}
+                                      onClick={() => removeUploadedImage(url)}
+                                    >
+                                      <TrashIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                                    </Button>
+                                  </Box>
+                                </Box>
+                              ))}
+                            </Box>
+                          </Box>
+                        )}
+
+                        <Box className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                          <Box className="flex-1">
+                            <Input
+                              label="Ou adicionar URL manual (opcional)"
+                              value={manualImageUrl}
+                              onChange={(e) => setManualImageUrl(e.target.value)}
+                              placeholder="/vehicles/hyundai-hb20-2021.jpg ou https://..."
+                            />
+                          </Box>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="md"
+                            onClick={addManualImageUrl}
+                          >
+                            Adicionar URL
+                          </Button>
+                        </Box>
                       </Box>
                       <Box className="sm:col-span-2 lg:col-span-3">
                         <Input
@@ -1092,9 +1256,9 @@ export function AdminDashboard({
                   </Text>
                 </Box>
                 <Box className="flex aspect-[16/10] w-full items-center justify-center bg-zinc-950">
-                  {imageUrl.trim() ? (
+                  {uploadedImages[0] || manualImageUrl.trim() ? (
                     <img
-                      src={imageUrl.trim()}
+                      src={uploadedImages[0] || manualImageUrl.trim()}
                       alt="Prévia do veículo"
                       className="h-full w-full object-cover"
                     />

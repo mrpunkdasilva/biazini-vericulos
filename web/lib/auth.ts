@@ -39,19 +39,15 @@ function getAuthSecret(): string {
 }
 
 export function getAdminCredentials(): { email: string; password: string } {
-  const email = process.env.ADMIN_EMAIL;
+  const email = process.env.ADMIN_EMAIL?.trim();
   const password = process.env.ADMIN_PASSWORD;
 
   if (email && password) {
     return { email, password };
   }
-  if (isProduction()) {
-    throw new Error("ADMIN_EMAIL and ADMIN_PASSWORD must be set in production.");
-  }
-  return {
-    email: email || "admin@biaziniveiculos.com.br",
-    password: password || "biazini2026",
-  };
+  throw new Error(
+    "ADMIN_EMAIL and ADMIN_PASSWORD must be configured (run `npm run seed` for local setup)."
+  );
 }
 
 function sha256Hex(value: string): string {

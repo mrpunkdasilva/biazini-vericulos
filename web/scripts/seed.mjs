@@ -7,21 +7,82 @@ const envPath = path.join(rootDir, ".env.local");
 const inventoryPath = path.join(rootDir, "data", "inventory.json");
 
 const DEFAULT_ADMIN_EMAIL = "admin@biaziniveiculos.com.br";
-const DEFAULT_ADMIN_PASSWORD = "biazini2026";
+const WEAK_PASSWORDS = new Set(["biazini2026", "admin", "123456", "change-me-in-production"]);
+const ROTATE_PASSWORD = process.argv.includes("--rotate-password");
 
-if (!fs.existsSync(envPath)) {
-  const secret = crypto.randomBytes(32).toString("hex");
-  const content = [
-    `ADMIN_EMAIL=${DEFAULT_ADMIN_EMAIL}`,
-    `ADMIN_PASSWORD=${DEFAULT_ADMIN_PASSWORD}`,
-    `AUTH_SECRET=${secret}`,
-    "",
-  ].join("\n");
-  fs.writeFileSync(envPath, content, { mode: 0o600 });
-  console.log("Created .env.local with default local admin credentials.");
-} else {
-  console.log(".env.local already exists (kept unchanged).");
+/**
+ * Generates a cryptographically strong 18-character password guaranteed to include
+ * uppercase, lowercase, digits, and symbols.
+ */
+function generateStrongPassword(length = 18) {
+  const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const lower = "abcdefghijkmnopqrstuvwxyz";
+  const digits = "23456789";
+  const symbols = "!@#$%&*_-+=";
+  const all = upper + lower + digits + symbols;
+
+  const chars = [
+    upper[crypto.randomInt(upper.length)],
+    lower[crypto.randomInt(lower.length)],
+    digits[crypto.randomInt(digits.length)],
+    symbols[crypto.randomInt(symbols.length)],
+  ];
+
+  while (chars.length < length) {
+    chars.push(all[crypto.randomInt(all.length)]);
+  }
+
+  for (let i = chars.length - 1; i > 0; i -= 1) {
+    const j = crypto.randomInt(i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join("");
 }
+
+function parseEnvEntries(content) {
+  const map = new Map();
+  for (const line of content.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const eqIndex = trimmed.indexOf("=");
+    if (eqIndex === -1) continue;
+    const key = trimmed.slice(0, eqIndex).trim();
+    const value = trimmed.slice(eqIndex + 1).trim();
+    map.set(key, value);
+  }
+  return map;
+}
+
+let existingContent = "";
+if (fs.existsSync(envPath)) {
+  existingContent = fs.readFileSync(envPath, "utf-8");
+}
+const envMap = parseEnvEntries(existingContent);
+
+if (!envMap.has("ADMIN_EMAIL")) {
+  envMap.set("ADMIN_EMAIL", DEFAULT_ADMIN_EMAIL);
+}
+
+const currentPass = envMap.get("ADMIN_PASSWORD") ?? "";
+const needsStrongPass =
+  ROTATE_PASSWORD || !currentPass || WEAK_PASSWORDS.has(currentPass) || currentPass.length < 12;
+
+let generatedPassword = null;
+if (needsStrongPass) {
+  generatedPassword = generateStrongPassword(18);
+  envMap.set("ADMIN_PASSWORD", generatedPassword);
+}
+
+if (!envMap.get("AUTH_SECRET") || envMap.get("AUTH_SECRET").length < 32) {
+  envMap.set("AUTH_SECRET", crypto.randomBytes(32).toString("hex"));
+}
+
+const serializedEnv =
+  Array.from(envMap.entries())
+    .map(([key, value]) => `${key}=${value}`)
+    .join("\n") + "\n";
+
+fs.writeFileSync(envPath, serializedEnv, { mode: 0o600 });
 
 const seedVehicles = [
   {
@@ -163,5 +224,9 @@ if (!fs.existsSync(inventoryPath)) {
 
 console.log("\nLocal admin login ready:");
 console.log("  URL:   http://localhost:3101/admin/login");
-console.log(`  Email: ${DEFAULT_ADMIN_EMAIL}`);
-console.log(`  Pass:  ${DEFAULT_ADMIN_PASSWORD}`);
+console.log(`  Email: ${envMap.get("ADMIN_EMAIL")}`);
+if (generatedPassword) {
+  console.log(`  Pass:  ${generatedPassword}  (new strong password saved to .env.local)`);
+} else {
+  console.log("  Pass:  (kept existing strong password in .env.local; pass --rotate-password to regenerate)");
+}
