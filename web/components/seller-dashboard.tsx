@@ -346,7 +346,7 @@ export function SellerDashboard({
       mobileToggleLabel="Abrir menu"
       mobileCloseLabel="Fechar menu"
       headerClassName="border-b border-zinc-200 bg-white"
-      sidebarClassName="lg:block! overflow-x-hidden border-r border-zinc-200 bg-white"
+      sidebarClassName="lg:block! overflow-x-hidden border-r border-zinc-200 bg-white lg:[&>div]:flex lg:[&>div]:h-[calc(100dvh-4rem)] lg:[&>div]:flex-col lg:[&>div]:justify-between lg:[&>div]:p-0!"
       mainClassName="bg-zinc-50/70"
       header={
         <Box className="flex w-full items-center justify-between gap-4">
@@ -386,7 +386,7 @@ export function SellerDashboard({
         <SidebarNav
           label="Navegação do vendedor"
           activeId={section}
-          className="w-full! border-r-0!"
+          className="w-full! h-full! flex-1 justify-between border-r-0! [&>div:first-child]:gap-6 [&>div:first-child]:p-4 [&>div:last-child]:mt-auto [&>div:last-child]:p-4"
           sections={[
             {
               id: "balcao",
