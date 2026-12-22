@@ -52,6 +52,7 @@ import { BrandBadge } from "@/components/brand-badge";
 import type { UserSession } from "@/lib/auth";
 import { calculateFinancingEstimate } from "@/lib/financing";
 import { formatKm, formatPriceBRL } from "@/lib/format";
+import { isHttpImageUrl } from "@/lib/validation";
 import type {
   PublicUser,
   UserRole,
@@ -450,6 +451,13 @@ export function AdminDashboard({
   function addManualImageUrl() {
     const trimmed = manualImageUrl.trim();
     if (!trimmed) return;
+    if (!isHttpImageUrl(trimmed)) {
+      toast({
+        message: "Informe uma URL válida começando com http:// ou https://.",
+        tone: "danger",
+      });
+      return;
+    }
     setUploadedImages((prev) => (prev.includes(trimmed) ? prev : [...prev, trimmed]));
     setManualImageUrl("");
   }
@@ -464,11 +472,20 @@ export function AdminDashboard({
 
   async function handleSubmitForm(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const pendingManualUrl = manualImageUrl.trim();
+    if (pendingManualUrl && !isHttpImageUrl(pendingManualUrl)) {
+      toast({
+        message: "A URL manual deve começar com http:// ou https://.",
+        tone: "danger",
+      });
+      return;
+    }
+
     setSubmitting(true);
 
     try {
-      const mergedImages = manualImageUrl.trim()
-        ? Array.from(new Set([...uploadedImages, manualImageUrl.trim()]))
+      const mergedImages = pendingManualUrl
+        ? Array.from(new Set([...uploadedImages, pendingManualUrl]))
         : uploadedImages;
 
       const payload = {
@@ -1599,10 +1616,11 @@ export function AdminDashboard({
                         <Box className="flex flex-col gap-2 sm:flex-row sm:items-end">
                           <Box className="flex-1">
                             <Input
-                              label="Ou adicionar URL manual (opcional)"
+                              label="Ou adicionar URL de imagem (http:// ou https://)"
+                              type="url"
                               value={manualImageUrl}
                               onChange={(e) => setManualImageUrl(e.target.value)}
-                              placeholder="/vehicles/hyundai-hb20-2021.jpg ou https://..."
+                              placeholder="https://... ou http://..."
                             />
                           </Box>
                           <Button
@@ -1656,7 +1674,7 @@ export function AdminDashboard({
                   </Text>
                 </Box>
                 <Box className="flex aspect-[16/10] w-full items-center justify-center bg-zinc-950">
-                  {uploadedImages[0] || manualImageUrl.trim() ? (
+                  {uploadedImages[0] || isHttpImageUrl(manualImageUrl) ? (
                     <img
                       src={uploadedImages[0] || manualImageUrl.trim()}
                       alt="Prévia do veículo"

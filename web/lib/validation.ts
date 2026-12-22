@@ -13,16 +13,25 @@ const ALLOWED_TRANSMISSIONS: readonly VehicleTransmission[] = ["Manual", "AutomÃ
 const ALLOWED_FUELS: readonly VehicleFuel[] = ["Flex", "Diesel", "Gasolina", "ElÃ©trico"];
 const ALLOWED_STATUSES: readonly VehicleStatus[] = ["disponivel", "reservado", "vendido"];
 
+/**
+ * Checks whether a string is a valid absolute HTTP or HTTPS URL.
+ */
+export function isHttpImageUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 function isSafeImageUrl(url: string): boolean {
   const trimmed = url.trim();
   if (!trimmed) return false;
   if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return true;
-  try {
-    const parsed = new URL(trimmed);
-    return parsed.protocol === "https:";
-  } catch {
-    return false;
-  }
+  return isHttpImageUrl(trimmed);
 }
 
 function asTrimmedString(value: unknown, maxLen: number): string | null {
@@ -87,7 +96,7 @@ export function validateCreateVehicleInput(
   let images: string[] | undefined;
   if (input.images !== undefined) {
     if (!Array.isArray(input.images) || !input.images.every((i) => typeof i === "string" && isSafeImageUrl(i))) {
-      return { ok: false, error: "URLs de imagem devem usar https:// ou caminho relativo /." };
+      return { ok: false, error: "URLs de imagem devem usar http://, https:// ou caminho relativo /." };
     }
     images = input.images.slice(0, 12);
   }
@@ -196,7 +205,7 @@ export function validateUpdateVehicleInput(
   }
   if (input.images !== undefined) {
     if (!Array.isArray(input.images) || !input.images.every((i) => typeof i === "string" && isSafeImageUrl(i))) {
-      return { ok: false, error: "URLs de imagem devem usar https:// ou caminho relativo /." };
+      return { ok: false, error: "URLs de imagem devem usar http://, https:// ou caminho relativo /." };
     }
     data.images = input.images.slice(0, 12);
   }

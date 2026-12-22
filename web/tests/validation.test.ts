@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { validateCreateVehicleInput, validateUpdateVehicleInput } from "@/lib/validation";
+import {
+  isHttpImageUrl,
+  validateCreateVehicleInput,
+  validateUpdateVehicleInput,
+} from "@/lib/validation";
 
 describe("vehicle input validation", () => {
-  it("accepts a valid vehicle creation payload", () => {
+  it("accepts a valid vehicle creation payload with http and https image urls", () => {
     const result = validateCreateVehicleInput({
       brand: "Hyundai",
       model: "HB20",
@@ -13,9 +17,17 @@ describe("vehicle input validation", () => {
       category: "Hatch",
       transmission: "Manual",
       fuel: "Flex",
-      images: ["https://cdn.example.com/hb20.jpg", "/logo.jpeg"],
+      images: [
+        "https://cdn.example.com/hb20.jpg",
+        "http://cdn.example.com/hb20-2.jpg",
+        "/logo.jpeg",
+      ],
     });
     expect(result.ok).toBe(true);
+    expect(isHttpImageUrl("https://cdn.example.com/hb20.jpg")).toBe(true);
+    expect(isHttpImageUrl("http://cdn.example.com/hb20.jpg")).toBe(true);
+    expect(isHttpImageUrl("/vehicles/hb20.jpg")).toBe(false);
+    expect(isHttpImageUrl("javascript:alert(1)")).toBe(false);
   });
 
   it("rejects unsafe image protocols and invalid prices", () => {
