@@ -18,7 +18,8 @@ function generateStrongPassword(length = 18) {
   const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
   const lower = "abcdefghijkmnopqrstuvwxyz";
   const digits = "23456789";
-  const symbols = "!@#$%&*_-+=";
+  // Avoid '#' and '$' so unquoted .env parsers never treat them as comments or variable expansions.
+  const symbols = "!@%&*_-+=";
   const all = upper + lower + digits + symbols;
 
   const chars = [
