@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { AmetistaProvider, Box, Main, type ThemeTokens } from "@opalacorp/ametista";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
@@ -30,12 +31,15 @@ const BIAZINI_THEME_TOKENS: ThemeTokens = {
 };
 
 export function Providers({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const isAdminRoute = pathname?.startsWith("/admin") ?? false;
+
   return (
     <AmetistaProvider skin="rubi" density="comfortable" tokens={BIAZINI_THEME_TOKENS}>
       <Box className="flex min-h-screen flex-col">
-        <Header />
+        {!isAdminRoute && <Header />}
         <Main className="flex flex-1 flex-col">{children}</Main>
-        <Footer />
+        {!isAdminRoute && <Footer />}
       </Box>
     </AmetistaProvider>
   );
