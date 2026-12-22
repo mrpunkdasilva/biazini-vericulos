@@ -3,7 +3,6 @@
 import { useState } from "react";
 import {
   ArrowRightIcon,
-  Badge,
   Box,
   Button,
   Card,
@@ -53,13 +52,10 @@ export function SimulationForm() {
     >
       <Container className="grid gap-10 lg:grid-cols-2 lg:items-center">
         <Box>
-          <Badge tone="danger" appearance="soft">
-            Pré-simulação sem compromisso
-          </Badge>
           <Heading
             id="simulacao-heading"
             level={2}
-            className="mt-4 text-2xl font-bold tracking-tight text-white sm:text-3xl"
+            className="text-2xl font-bold tracking-tight text-white sm:text-3xl"
           >
             Descubra hoje quais seminovos cabem no seu orçamento
           </Heading>
@@ -69,27 +65,33 @@ export function SimulationForm() {
             com o que você procura.
           </Text>
 
-          <List className="mt-6 space-y-3 text-sm text-zinc-200">
+          <List className="mt-6 space-y-3">
             <ListItem className="flex items-start gap-2.5">
               <CheckCircleIcon
                 className="mt-0.5 h-4 w-4 shrink-0 text-red-500"
                 aria-hidden="true"
               />
-              <Text>Atendimento humano direto com a loja em Franco da Rocha</Text>
+              <Text className="text-sm text-zinc-200">
+                Atendimento humano direto com a loja em Franco da Rocha
+              </Text>
             </ListItem>
             <ListItem className="flex items-start gap-2.5">
               <CheckCircleIcon
                 className="mt-0.5 h-4 w-4 shrink-0 text-red-500"
                 aria-hidden="true"
               />
-              <Text>Simulação de financiamento com ou sem veículo usado na troca</Text>
+              <Text className="text-sm text-zinc-200">
+                Simulação de financiamento com ou sem veículo usado na troca
+              </Text>
             </ListItem>
             <ListItem className="flex items-start gap-2.5">
               <ShieldCheckIcon
                 className="mt-0.5 h-4 w-4 shrink-0 text-red-500"
                 aria-hidden="true"
               />
-              <Text>Privacidade garantida: nenhum dado fica salvo neste site (LGPD)</Text>
+              <Text className="text-sm text-zinc-200">
+                Privacidade garantida: nenhum dado fica salvo neste site (LGPD)
+              </Text>
             </ListItem>
           </List>
         </Box>
