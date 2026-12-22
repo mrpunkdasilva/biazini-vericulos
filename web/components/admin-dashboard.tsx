@@ -12,7 +12,6 @@ import {
   ButtonLink,
   Card,
   CarIcon,
-  Chart,
   CheckCircleIcon,
   ConfirmDialog,
   CurrencyInput,
@@ -25,10 +24,10 @@ import {
   Drawer,
   EditIcon,
   ExternalLinkIcon,
-  EyeIcon,
   FileUpload,
   Heading,
   Input,
+  KeyRoundIcon,
   KpiGrid,
   type KpiItem,
   LayoutGridIcon,
@@ -103,11 +102,29 @@ export function AdminDashboard({
   // Team / Sellers management state
   const [userName, setUserName] = useState("");
   const [userEmail, setUserEmail] = useState("");
+  const [userPhone, setUserPhone] = useState("");
+  const [userUnit, setUserUnit] = useState("Matriz Centro — Franco da Rocha");
+  const [userNotes, setUserNotes] = useState("");
   const [userPassword, setUserPassword] = useState("");
   const [userRole, setUserRole] = useState<UserRole>("vendedor");
   const [creatingUser, setCreatingUser] = useState(false);
   const [userBusyId, setUserBusyId] = useState<string | null>(null);
   const [deleteUserTarget, setDeleteUserTarget] = useState<PublicUser | null>(null);
+
+  // Seller detail & password reset drawer state
+  const [inspectedUserId, setInspectedUserId] = useState<string | null>(null);
+  const [editUserName, setEditUserName] = useState("");
+  const [editUserPhone, setEditUserPhone] = useState("");
+  const [editUserUnit, setEditUserUnit] = useState("");
+  const [editUserNotes, setEditUserNotes] = useState("");
+  const [editUserRole, setEditUserRole] = useState<UserRole>("vendedor");
+  const [resetUserPassword, setResetUserPassword] = useState("");
+  const [issuedCredentialAlert, setIssuedCredentialAlert] = useState<{
+    name: string;
+    email: string;
+    password: string;
+    action: "criado" | "redefinida";
+  } | null>(null);
 
   // Inspection drawer & delete confirmation modal
   const [inspectedId, setInspectedId] = useState<string | null>(null);
@@ -243,34 +260,57 @@ export function AdminDashboard({
     ]
   );
 
-  const capitalByCategoryChart = useMemo(
-    () =>
-      CATEGORIES.map((cat) => ({
-        label: cat,
-        value: activePatio
-          .filter((v) => v.category === cat)
-          .reduce((sum, v) => sum + v.price, 0),
-      })).filter((d) => d.value > 0),
-    [activePatio]
-  );
+  const capitalByCategoryBarList = useMemo(() => {
+    const tones = ["primary", "secondary", "warning", "success"] as const;
+    return CATEGORIES.map((cat, idx) => {
+      const items = activePatio.filter((v) => v.category === cat);
+      const total = items.reduce((sum, v) => sum + v.price, 0);
+      return {
+        id: cat,
+        name: `${cat} (${items.length} ${items.length === 1 ? "carro" : "carros"})`,
+        value: total,
+        formattedValue: formatPriceBRL(total),
+        tone: tones[idx % tones.length],
+      };
+    })
+      .filter((d) => d.value > 0)
+      .sort((a, b) => b.value - a.value);
+  }, [activePatio]);
 
-  const priceBracketChart = useMemo(
-    () => [
+  const priceBracketBarList = useMemo(() => {
+    const tiers = [
       {
-        label: "Até R$ 55k",
-        value: activePatio.filter((v) => v.price <= 55000).length,
+        id: "tier-1",
+        name: "Até R$ 55 mil",
+        items: activePatio.filter((v) => v.price <= 55000),
+        tone: "success" as const,
       },
       {
-        label: "R$ 55k a 75k",
-        value: activePatio.filter((v) => v.price > 55000 && v.price <= 75000).length,
+        id: "tier-2",
+        name: "De R$ 55 mil a R$ 75 mil",
+        items: activePatio.filter((v) => v.price > 55000 && v.price <= 75000),
+        tone: "warning" as const,
       },
       {
-        label: "Acima de 75k",
-        value: activePatio.filter((v) => v.price > 75000).length,
+        id: "tier-3",
+        name: "Acima de R$ 75 mil",
+        items: activePatio.filter((v) => v.price > 75000),
+        tone: "primary" as const,
       },
-    ],
-    [activePatio]
-  );
+    ];
+
+    return tiers.map((tier) => {
+      const count = tier.items.length;
+      const sum = tier.items.reduce((acc, v) => acc + v.price, 0);
+      return {
+        id: tier.id,
+        name: tier.name,
+        value: count,
+        formattedValue: `${count} ${count === 1 ? "un." : "un."} · ${formatPriceBRL(sum)}`,
+        tone: tier.tone,
+      };
+    });
+  }, [activePatio]);
 
   const topPatioVehiclesBarList = useMemo(
     () =>
@@ -641,15 +681,6 @@ export function AdminDashboard({
               type="button"
               size="sm"
               variant="tertiary"
-              startIcon={<EyeIcon className="h-3.5 w-3.5" aria-hidden="true" />}
-              onClick={() => setInspectedId(row.id)}
-            >
-              Ficha
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="tertiary"
               startIcon={<EditIcon className="h-3.5 w-3.5" aria-hidden="true" />}
               onClick={() => startEdit(row)}
             >
@@ -723,7 +754,12 @@ export function AdminDashboard({
     [activeUsersCount, sellersCount, adminsCount]
   );
 
-  function generateStrongClientPassword() {
+  const inspectedUser = useMemo(
+    () => users.find((u) => u.id === inspectedUserId) ?? null,
+    [users, inspectedUserId]
+  );
+
+  function buildStrongPassword(): string {
     const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
     const lower = "abcdefghijkmnopqrstuvwxyz";
     const digits = "23456789";
@@ -747,20 +783,38 @@ export function AdminDashboard({
       const j = randomIndex(i + 1);
       [chars[i], chars[j]] = [chars[j], chars[i]];
     }
-    setUserPassword(chars.join(""));
+    return chars.join("");
+  }
+
+  function generateStrongClientPassword() {
+    setUserPassword(buildStrongPassword());
+  }
+
+  function openUserDetails(user: PublicUser) {
+    setInspectedUserId(user.id);
+    setEditUserName(user.name);
+    setEditUserPhone(user.phone ?? "");
+    setEditUserUnit(user.unit ?? "");
+    setEditUserNotes(user.notes ?? "");
+    setEditUserRole(user.role);
+    setResetUserPassword("");
   }
 
   async function handleCreateUser(event: React.FormEvent) {
     event.preventDefault();
     setCreatingUser(true);
     try {
+      const plainPassword = userPassword;
       const response = await fetch("/api/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: userName,
           email: userEmail,
-          password: userPassword,
+          phone: userPhone,
+          unit: userUnit,
+          notes: userNotes,
+          password: plainPassword,
           role: userRole,
         }),
       });
@@ -771,15 +825,90 @@ export function AdminDashboard({
       }
 
       setUsers((prev) => [...prev, payload.user!]);
+      setIssuedCredentialAlert({
+        name: payload.user.name,
+        email: payload.user.email,
+        password: plainPassword,
+        action: "criado",
+      });
       toast({
         message: `${payload.user.name} (${payload.user.role === "admin" ? "Administrador" : "Vendedor"}) cadastrado com sucesso.`,
       });
       setUserName("");
       setUserEmail("");
+      setUserPhone("");
+      setUserUnit("Matriz Centro — Franco da Rocha");
+      setUserNotes("");
       setUserPassword("");
       setUserRole("vendedor");
     } finally {
       setCreatingUser(false);
+    }
+  }
+
+  async function handleSaveUserDetails(event: React.FormEvent) {
+    event.preventDefault();
+    if (!inspectedUser) return;
+    setUserBusyId(inspectedUser.id);
+    try {
+      const response = await fetch(`/api/users/${inspectedUser.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: editUserName,
+          phone: editUserPhone,
+          unit: editUserUnit,
+          notes: editUserNotes,
+          role: editUserRole,
+        }),
+      });
+      const payload = (await response.json()) as { user?: PublicUser; error?: string };
+      if (!response.ok || !payload.user) {
+        toast({ message: payload.error ?? "Não foi possível salvar os dados do integrante." });
+        return;
+      }
+      setUsers((prev) => prev.map((u) => (u.id === payload.user!.id ? payload.user! : u)));
+      toast({ message: `Dados de ${payload.user.name} atualizados.` });
+    } finally {
+      setUserBusyId(null);
+    }
+  }
+
+  async function handleResetUserPassword(event: React.FormEvent) {
+    event.preventDefault();
+    if (!inspectedUser) return;
+    if (resetUserPassword.length < 8) {
+      toast({ message: "A nova senha deve ter no mínimo 8 caracteres." });
+      return;
+    }
+
+    setUserBusyId(inspectedUser.id);
+    try {
+      const newPassword = resetUserPassword;
+      const response = await fetch(`/api/users/${inspectedUser.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: newPassword }),
+      });
+      const payload = (await response.json()) as { user?: PublicUser; error?: string };
+      if (!response.ok || !payload.user) {
+        toast({ message: payload.error ?? "Erro ao redefinir senha." });
+        return;
+      }
+
+      setUsers((prev) => prev.map((u) => (u.id === payload.user!.id ? payload.user! : u)));
+      setIssuedCredentialAlert({
+        name: payload.user.name,
+        email: payload.user.email,
+        password: newPassword,
+        action: "redefinida",
+      });
+      setResetUserPassword("");
+      toast({
+        message: `Senha de ${payload.user.name} redefinida e sessões antigas encerradas.`,
+      });
+    } finally {
+      setUserBusyId(null);
     }
   }
 
@@ -819,6 +948,7 @@ export function AdminDashboard({
         return;
       }
       setUsers((prev) => prev.filter((u) => u.id !== target.id));
+      if (inspectedUserId === target.id) setInspectedUserId(null);
       toast({ message: `Conta ${target.email} excluída.` });
     } finally {
       setUserBusyId(null);
@@ -830,14 +960,27 @@ export function AdminDashboard({
     () => [
       {
         key: "name",
-        header: "Integrante",
+        header: "Integrante (clique para detalhes)",
         sortable: true,
         sortValue: (row) => row.name,
         cell: (row) => (
-          <Box>
-            <Text className="text-sm font-bold text-zinc-950">{row.name}</Text>
-            <Text className="text-xs text-zinc-500">{row.email}</Text>
-          </Box>
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            onClick={() => openUserDetails(row)}
+            className="h-auto w-full justify-start p-0 text-left no-underline hover:no-underline"
+          >
+            <Box className="py-1">
+              <Text className="text-sm font-bold text-zinc-950 hover:text-red-600">
+                {row.name}
+              </Text>
+              <Text className="text-xs text-zinc-500">
+                {row.email}
+                {row.unit ? ` · ${row.unit}` : ""}
+              </Text>
+            </Box>
+          </Button>
         ),
       },
       {
@@ -863,49 +1006,23 @@ export function AdminDashboard({
         ),
       },
       {
-        key: "createdAt",
-        header: "Criado em",
-        sortable: true,
-        sortValue: (row) => row.createdAt,
+        key: "actions",
+        header: "Gerenciar",
+        align: "right",
         cell: (row) => (
-          <Span className="text-xs text-zinc-500">
-            {new Date(row.createdAt).toLocaleDateString("pt-BR")}
-          </Span>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            startIcon={<KeyRoundIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+            onClick={() => openUserDetails(row)}
+          >
+            Detalhes / Senha
+          </Button>
         ),
       },
-      {
-        key: "actions",
-        header: "Ações",
-        align: "right",
-        cell: (row) => {
-          const isSelf = row.email.toLowerCase() === session.email.toLowerCase();
-          return (
-            <Box className="flex items-center justify-end gap-1.5">
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                disabled={isSelf || userBusyId === row.id}
-                onClick={() => handleToggleUserActive(row)}
-              >
-                {row.active ? "Desativar" : "Reativar"}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="danger"
-                disabled={isSelf || userBusyId === row.id}
-                startIcon={<TrashIcon className="h-3.5 w-3.5" aria-hidden="true" />}
-                onClick={() => setDeleteUserTarget(row)}
-              >
-                Excluir
-              </Button>
-            </Box>
-          );
-        },
-      },
     ],
-    [session.email, userBusyId]
+    []
   );
 
   return (
@@ -917,10 +1034,10 @@ export function AdminDashboard({
       mobileToggleLabel="Abrir menu"
       mobileCloseLabel="Fechar menu"
       headerClassName="border-b border-zinc-200 bg-white"
-      sidebarClassName="lg:!block border-r border-zinc-200 bg-white"
+      sidebarClassName="lg:block! overflow-x-hidden border-r border-zinc-200 bg-white"
       mainClassName="bg-zinc-50/70"
       header={
-        <Box className="flex w-full items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
+        <Box className="flex w-full items-center justify-between gap-4">
           <Box className="flex items-center gap-3">
             <img
               src="/icon.jpeg"
@@ -966,6 +1083,7 @@ export function AdminDashboard({
         <SidebarNav
           label="Navegação do painel"
           activeId={section}
+          className="w-full! border-r-0!"
           sections={[
             {
               id: "operacao",
@@ -1015,7 +1133,7 @@ export function AdminDashboard({
             },
           ]}
           footer={
-            <Box className="space-y-3 border-t border-zinc-200 pt-4">
+            <Box className="space-y-2.5">
               <Box className="flex items-center gap-2.5 rounded-lg bg-zinc-100 p-2.5">
                 <ShieldCheckIcon className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
                 <Box className="min-w-0">
@@ -1054,7 +1172,7 @@ export function AdminDashboard({
         />
       }
     >
-      <Box className="space-y-8 py-6">
+      <Box className="space-y-6">
         {/* SECTION 1: EXECUTIVE OVERVIEW */}
         {section === "overview" && (
           <>
@@ -1112,32 +1230,38 @@ export function AdminDashboard({
               </Box>
             )}
 
-            {/* Analytics Charts & Ranking */}
+            {/* Analytics Breakdown */}
             <Box className="grid gap-6 lg:grid-cols-12">
-              <Card variant="outlined" className="border-zinc-200 bg-white p-6 lg:col-span-5">
-                <Chart
-                  type="donut"
-                  title="Capital alocado por categoria"
-                  subtitle="Soma em R$ dos veículos disponíveis e reservados"
-                  data={capitalByCategoryChart}
-                  height={240}
-                  showLegend
-                  formatValue={(v) => formatPriceBRL(v)}
-                  emptyMessage="Sem veículos ativos no pátio."
-                />
+              <Card variant="outlined" className="border-zinc-200 bg-white p-6 lg:col-span-6">
+                <Heading level={2} className="text-base font-bold text-zinc-950">
+                  Capital alocado por categoria
+                </Heading>
+                <Text className="mt-1 text-xs text-zinc-500">
+                  Soma em R$ e quantidade de veículos disponíveis ou reservados em cada segmento
+                </Text>
+                <Box className="mt-5">
+                  <BarList
+                    data={capitalByCategoryBarList}
+                    label="Capital por categoria"
+                    emptyLabel="Sem veículos ativos no pátio."
+                  />
+                </Box>
               </Card>
 
-              <Card variant="outlined" className="border-zinc-200 bg-white p-6 lg:col-span-7">
-                <Chart
-                  type="bar"
-                  title="Cobertura do pátio por faixa de preço"
-                  subtitle="Quantidade de veículos ativos em cada degrau de bolso do cliente"
-                  data={priceBracketChart}
-                  height={240}
-                  showGrid
-                  formatValue={(v) => `${v} un.`}
-                  emptyMessage="Sem veículos ativos no pátio."
-                />
+              <Card variant="outlined" className="border-zinc-200 bg-white p-6 lg:col-span-6">
+                <Heading level={2} className="text-base font-bold text-zinc-950">
+                  Cobertura do pátio por faixa de preço
+                </Heading>
+                <Text className="mt-1 text-xs text-zinc-500">
+                  Distribuição dos veículos ativos e capital imobilizado por degrau de bolso
+                </Text>
+                <Box className="mt-5">
+                  <BarList
+                    data={priceBracketBarList}
+                    label="Distribuição por faixa de preço"
+                    emptyLabel="Sem veículos ativos no pátio."
+                  />
+                </Box>
               </Card>
             </Box>
 
@@ -1160,13 +1284,13 @@ export function AdminDashboard({
               </Card>
 
               <Card variant="outlined" className="border-zinc-200 bg-white p-6 lg:col-span-7">
-                <Box className="mb-4 flex items-center justify-between">
+                <Box className="mb-4 flex items-center justify-between gap-4">
                   <Box>
                     <Heading level={2} className="text-base font-bold text-zinc-950">
                       Movimentação recente
                     </Heading>
                     <Text className="text-xs text-zinc-500">
-                      Clique em Ficha para abrir os dados internos e simulação rápida de balcão
+                      Clique sobre qualquer veículo para abrir a ficha interna, editar ou simular no balcão
                     </Text>
                   </Box>
                   <Button
@@ -1180,7 +1304,9 @@ export function AdminDashboard({
                 </Box>
                 <DataTable
                   data={vehicles.slice(0, 5)}
-                  columns={columns.filter((c) => c.key !== "category" && c.key !== "km")}
+                  columns={columns.filter(
+                    (c) => c.key !== "category" && c.key !== "km" && c.key !== "actions"
+                  )}
                   density="compact"
                   regionLabel="Últimos veículos atualizados"
                 />
@@ -1577,6 +1703,22 @@ export function AdminDashboard({
               ariaLabel="Indicadores da equipe cadastrada"
             />
 
+            {issuedCredentialAlert && (
+              <Alert
+                tone="success"
+                title={
+                  issuedCredentialAlert.action === "criado"
+                    ? `Acesso criado para ${issuedCredentialAlert.name}`
+                    : `Senha redefinida para ${issuedCredentialAlert.name}`
+                }
+              >
+                E-mail: <Span className="font-mono font-bold">{issuedCredentialAlert.email}</Span> ·
+                Senha temporária:{" "}
+                <Span className="font-mono font-bold">{issuedCredentialAlert.password}</Span>.
+                Compartilhe com o integrante agora — a senha não é exibida novamente após sair desta tela.
+              </Alert>
+            )}
+
             <Box className="grid gap-6 xl:grid-cols-12">
               <Card variant="outlined" className="border-zinc-200 bg-white p-6 xl:col-span-4">
                 <Box className="mb-4">
@@ -1604,14 +1746,34 @@ export function AdminDashboard({
                     onChange={(e) => setUserEmail(e.target.value)}
                     placeholder="joao@biaziniveiculos.com.br"
                   />
-                  <Select
-                    label="Perfil de acesso"
-                    value={userRole}
-                    onValueChange={(v) => setUserRole((v ?? "vendedor") as UserRole)}
-                    options={[
-                      { label: "Vendedor (somente balcão)", value: "vendedor" },
-                      { label: "Administrador (acesso total)", value: "admin" },
-                    ]}
+                  <Box className="grid gap-3 sm:grid-cols-2">
+                    <Input
+                      label="Telefone / WhatsApp"
+                      value={userPhone}
+                      onChange={(e) => setUserPhone(e.target.value)}
+                      placeholder="(11) 99999-0000"
+                    />
+                    <Select
+                      label="Perfil de acesso"
+                      value={userRole}
+                      onValueChange={(v) => setUserRole((v ?? "vendedor") as UserRole)}
+                      options={[
+                        { label: "Vendedor (balcão)", value: "vendedor" },
+                        { label: "Administrador", value: "admin" },
+                      ]}
+                    />
+                  </Box>
+                  <Input
+                    label="Unidade / Setor"
+                    value={userUnit}
+                    onChange={(e) => setUserUnit(e.target.value)}
+                    placeholder="Matriz Centro — Franco da Rocha"
+                  />
+                  <Input
+                    label="Observações operacionais"
+                    value={userNotes}
+                    onChange={(e) => setUserNotes(e.target.value)}
+                    placeholder="Turno, especialidade ou observações"
                   />
                   <Box className="space-y-2">
                     <Input
@@ -1651,7 +1813,7 @@ export function AdminDashboard({
                     Contas cadastradas ({users.length})
                   </Heading>
                   <Text className="text-xs text-zinc-500">
-                    Ao desativar ou excluir um vendedor, todas as sessões ativas dele são encerradas imediatamente.
+                    Clique em qualquer integrante para editar dados, ver último acesso, redefinir senha ou desativar a conta.
                   </Text>
                 </Box>
 
@@ -1832,6 +1994,179 @@ export function AdminDashboard({
                 <Text className="mt-1 text-sm text-zinc-700">{inspectedVehicle.description}</Text>
               </Box>
             )}
+          </Box>
+        )}
+      </Drawer>
+
+      {/* SELLER / TEAM MEMBER DETAILS & PASSWORD RESET DRAWER */}
+      <Drawer
+        open={inspectedUser !== null}
+        onOpenChange={(open) => {
+          if (!open) setInspectedUserId(null);
+        }}
+        side="right"
+        title={inspectedUser ? inspectedUser.name : "Detalhes do integrante"}
+        description={
+          inspectedUser
+            ? `${inspectedUser.email} · ID ${inspectedUser.id}`
+            : undefined
+        }
+        footer={
+          inspectedUser ? (
+            <Box className="flex w-full flex-wrap items-center justify-between gap-2">
+              <Button
+                type="button"
+                variant="danger"
+                size="sm"
+                disabled={
+                  inspectedUser.email.toLowerCase() === session.email.toLowerCase() ||
+                  userBusyId === inspectedUser.id
+                }
+                startIcon={<TrashIcon className="h-4 w-4" aria-hidden="true" />}
+                onClick={() => setDeleteUserTarget(inspectedUser)}
+              >
+                Excluir conta
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={
+                  inspectedUser.email.toLowerCase() === session.email.toLowerCase() ||
+                  userBusyId === inspectedUser.id
+                }
+                onClick={() => handleToggleUserActive(inspectedUser)}
+              >
+                {inspectedUser.active ? "Desativar acesso" : "Reativar acesso"}
+              </Button>
+            </Box>
+          ) : undefined
+        }
+      >
+        {inspectedUser && (
+          <Box className="space-y-6">
+            {/* Account metadata */}
+            <DescriptionList className="divide-y divide-zinc-100 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-2 text-xs">
+              <Box className="flex items-center justify-between py-2">
+                <DescriptionTerm className="text-zinc-500">Status</DescriptionTerm>
+                <DescriptionDetails>
+                  <Badge tone={inspectedUser.active ? "success" : "danger"} appearance="soft">
+                    {inspectedUser.active ? "Ativo" : "Desativado"}
+                  </Badge>
+                </DescriptionDetails>
+              </Box>
+              <Box className="flex justify-between py-2">
+                <DescriptionTerm className="text-zinc-500">Último acesso</DescriptionTerm>
+                <DescriptionDetails className="font-semibold text-zinc-900">
+                  {inspectedUser.lastLoginAt
+                    ? new Date(inspectedUser.lastLoginAt).toLocaleString("pt-BR")
+                    : "Ainda não acessou"}
+                </DescriptionDetails>
+              </Box>
+              <Box className="flex justify-between py-2">
+                <DescriptionTerm className="text-zinc-500">Criado em</DescriptionTerm>
+                <DescriptionDetails className="text-zinc-700">
+                  {new Date(inspectedUser.createdAt).toLocaleString("pt-BR")}
+                </DescriptionDetails>
+              </Box>
+              <Box className="flex justify-between py-2">
+                <DescriptionTerm className="text-zinc-500">Última alteração</DescriptionTerm>
+                <DescriptionDetails className="text-zinc-700">
+                  {new Date(inspectedUser.updatedAt).toLocaleString("pt-BR")}
+                </DescriptionDetails>
+              </Box>
+            </DescriptionList>
+
+            {/* Editable member details */}
+            <form onSubmit={handleSaveUserDetails} className="space-y-4">
+              <Text className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+                Dados cadastrais e lotação
+              </Text>
+              <Input
+                label="Nome completo"
+                required
+                value={editUserName}
+                onChange={(e) => setEditUserName(e.target.value)}
+              />
+              <Box className="grid gap-3 sm:grid-cols-2">
+                <Input
+                  label="Telefone / WhatsApp"
+                  value={editUserPhone}
+                  onChange={(e) => setEditUserPhone(e.target.value)}
+                  placeholder="(11) 99999-0000"
+                />
+                <Select
+                  label="Perfil de acesso"
+                  value={editUserRole}
+                  disabled={inspectedUser.email.toLowerCase() === session.email.toLowerCase()}
+                  onValueChange={(v) => setEditUserRole((v ?? "vendedor") as UserRole)}
+                  options={[
+                    { label: "Vendedor (balcão)", value: "vendedor" },
+                    { label: "Administrador", value: "admin" },
+                  ]}
+                />
+              </Box>
+              <Input
+                label="Unidade / Setor"
+                value={editUserUnit}
+                onChange={(e) => setEditUserUnit(e.target.value)}
+                placeholder="Matriz Centro — Franco da Rocha"
+              />
+              <Input
+                label="Observações operacionais"
+                value={editUserNotes}
+                onChange={(e) => setEditUserNotes(e.target.value)}
+                placeholder="Turno, especialidade ou observações"
+              />
+              <Button
+                type="submit"
+                variant="secondary"
+                size="sm"
+                fullWidth
+                disabled={userBusyId === inspectedUser.id}
+              >
+                {userBusyId === inspectedUser.id ? "Salvando..." : "Salvar detalhes"}
+              </Button>
+            </form>
+
+            {/* Password Reset Section */}
+            <Box className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+              <Text className="text-xs font-bold uppercase tracking-wider text-red-600">
+                Segurança · Redefinir senha
+              </Text>
+              <Text className="mt-1 text-xs text-zinc-600">
+                Ao redefinir a senha, todas as sessões ativas desse usuário serão encerradas imediatamente.
+              </Text>
+              <form onSubmit={handleResetUserPassword} className="mt-3 space-y-3">
+                <Input
+                  label="Nova senha (mínimo 8 caracteres)"
+                  type="text"
+                  required
+                  value={resetUserPassword}
+                  onChange={(e) => setResetUserPassword(e.target.value)}
+                  placeholder="Digite ou gere uma nova senha forte"
+                />
+                <Box className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="tertiary"
+                    size="sm"
+                    onClick={() => setResetUserPassword(buildStrongPassword())}
+                  >
+                    Gerar senha forte
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="sm"
+                    disabled={userBusyId === inspectedUser.id || resetUserPassword.length < 8}
+                    startIcon={<KeyRoundIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+                  >
+                    Redefinir senha
+                  </Button>
+                </Box>
+              </form>
+            </Box>
           </Box>
         )}
       </Drawer>

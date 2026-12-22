@@ -13,6 +13,10 @@ export interface AppUser {
   role: UserRole;
   passwordHash: string;
   active: boolean;
+  phone?: string;
+  unit?: string;
+  notes?: string;
+  lastLoginAt?: string;
   createdAt: string;
   updatedAt: string;
 }

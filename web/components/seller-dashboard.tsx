@@ -346,10 +346,10 @@ export function SellerDashboard({
       mobileToggleLabel="Abrir menu"
       mobileCloseLabel="Fechar menu"
       headerClassName="border-b border-zinc-200 bg-white"
-      sidebarClassName="lg:!block border-r border-zinc-200 bg-white"
+      sidebarClassName="lg:block! overflow-x-hidden border-r border-zinc-200 bg-white"
       mainClassName="bg-zinc-50/70"
       header={
-        <Box className="flex w-full items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
+        <Box className="flex w-full items-center justify-between gap-4">
           <Box className="flex items-center gap-3">
             <img
               src="/icon.jpeg"
@@ -386,6 +386,7 @@ export function SellerDashboard({
         <SidebarNav
           label="Navegação do vendedor"
           activeId={section}
+          className="w-full! border-r-0!"
           sections={[
             {
               id: "balcao",
@@ -420,7 +421,7 @@ export function SellerDashboard({
             },
           ]}
           footer={
-            <Box className="space-y-3 border-t border-zinc-200 pt-4">
+            <Box className="space-y-2.5">
               <Box className="flex items-center gap-2.5 rounded-lg bg-zinc-100 p-2.5">
                 <ShieldCheckIcon className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
                 <Box className="min-w-0">
@@ -459,7 +460,7 @@ export function SellerDashboard({
         />
       }
     >
-      <Box className="space-y-6 py-6">
+      <Box className="space-y-6">
         <PageHeader
           eyebrow="Visão de vendedor"
           title={

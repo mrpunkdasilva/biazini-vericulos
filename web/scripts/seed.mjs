@@ -267,7 +267,7 @@ const adminPassword = envMap.get("ADMIN_PASSWORD") ?? "";
 const sellerEmail = (envMap.get("SELLER_EMAIL") ?? DEFAULT_SELLER_EMAIL).trim().toLowerCase();
 const sellerPassword = envMap.get("SELLER_PASSWORD") ?? "";
 
-function upsertSeedUser(users, { id, name, email, role, password }) {
+function upsertSeedUser(users, { id, name, email, role, password, phone, unit, notes }) {
   const index = users.findIndex((u) => u.email.toLowerCase() === email.toLowerCase());
   if (index === -1) {
     users.push({
@@ -275,6 +275,9 @@ function upsertSeedUser(users, { id, name, email, role, password }) {
       name,
       email,
       role,
+      phone,
+      unit,
+      notes,
       passwordHash: hashPassword(password),
       active: true,
       createdAt: nowIso,
@@ -286,6 +289,9 @@ function upsertSeedUser(users, { id, name, email, role, password }) {
     ...users[index],
     name: users[index].name || name,
     role,
+    phone: users[index].phone || phone,
+    unit: users[index].unit || unit,
+    notes: users[index].notes || notes,
     passwordHash: hashPassword(password),
     active: true,
     updatedAt: nowIso,
@@ -297,6 +303,9 @@ upsertSeedUser(existingUsers, {
   name: "Gestão Biazini",
   email: adminEmail,
   role: "admin",
+  phone: "(11) 94189-5523",
+  unit: "Diretoria — Matriz Franco da Rocha",
+  notes: "Conta principal de gestão do pátio, preços e equipe.",
   password: adminPassword,
 });
 
@@ -305,6 +314,9 @@ upsertSeedUser(existingUsers, {
   name: "Vendedor Balcão",
   email: sellerEmail,
   role: "vendedor",
+  phone: "(11) 4819-7611",
+  unit: "Atendimento Balcão — Matriz Centro",
+  notes: "Conta padrão para consulta de estoque, reservas e simulações de atendimento.",
   password: sellerPassword,
 });
 

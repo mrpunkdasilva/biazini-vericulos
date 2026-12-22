@@ -226,7 +226,18 @@ const ALLOWED_ROLES: readonly UserRole[] = ["admin", "vendedor"];
 export function validateCreateUserInput(
   raw: unknown
 ):
-  | { ok: true; data: { name: string; email: string; password: string; role: UserRole } }
+  | {
+      ok: true;
+      data: {
+        name: string;
+        email: string;
+        password: string;
+        role: UserRole;
+        phone?: string;
+        unit?: string;
+        notes?: string;
+      };
+    }
   | { ok: false; error: string } {
   if (!raw || typeof raw !== "object") {
     return { ok: false, error: "Payload inválido." };
@@ -237,6 +248,9 @@ export function validateCreateUserInput(
   const emailRaw = asTrimmedString(input.email, 120);
   const password = typeof input.password === "string" ? input.password : "";
   const role = (input.role ?? "vendedor") as UserRole;
+  const phone = input.phone === undefined ? "" : asTrimmedString(input.phone, 30);
+  const unit = input.unit === undefined ? "" : asTrimmedString(input.unit, 80);
+  const notes = input.notes === undefined ? "" : asTrimmedString(input.notes, 500);
 
   if (!name || name.length < 2) {
     return { ok: false, error: "Informe o nome completo (mínimo 2 caracteres)." };
@@ -250,6 +264,9 @@ export function validateCreateUserInput(
   if (!ALLOWED_ROLES.includes(role)) {
     return { ok: false, error: "Perfil inválido." };
   }
+  if (phone === null || unit === null || notes === null) {
+    return { ok: false, error: "Telefone, unidade ou observações inválidas." };
+  }
 
   return {
     ok: true,
@@ -258,6 +275,9 @@ export function validateCreateUserInput(
       email: emailRaw.toLowerCase(),
       password,
       role,
+      phone: phone || undefined,
+      unit: unit || undefined,
+      notes: notes || undefined,
     },
   };
 }
@@ -267,7 +287,15 @@ export function validateUpdateUserInput(
 ):
   | {
       ok: true;
-      data: { name?: string; active?: boolean; password?: string; role?: UserRole };
+      data: {
+        name?: string;
+        active?: boolean;
+        password?: string;
+        role?: UserRole;
+        phone?: string;
+        unit?: string;
+        notes?: string;
+      };
     }
   | { ok: false; error: string } {
   if (!raw || typeof raw !== "object") {
@@ -275,7 +303,15 @@ export function validateUpdateUserInput(
   }
 
   const input = raw as Record<string, unknown>;
-  const data: { name?: string; active?: boolean; password?: string; role?: UserRole } = {};
+  const data: {
+    name?: string;
+    active?: boolean;
+    password?: string;
+    role?: UserRole;
+    phone?: string;
+    unit?: string;
+    notes?: string;
+  } = {};
 
   if (input.name !== undefined) {
     const name = asTrimmedString(input.name, 80);
@@ -305,6 +341,21 @@ export function validateUpdateUserInput(
       return { ok: false, error: "Perfil inválido." };
     }
     data.role = input.role as UserRole;
+  }
+  if (input.phone !== undefined) {
+    const phone = asTrimmedString(input.phone, 30);
+    if (phone === null) return { ok: false, error: "Telefone inválido." };
+    data.phone = phone;
+  }
+  if (input.unit !== undefined) {
+    const unit = asTrimmedString(input.unit, 80);
+    if (unit === null) return { ok: false, error: "Unidade inválida." };
+    data.unit = unit;
+  }
+  if (input.notes !== undefined) {
+    const notes = asTrimmedString(input.notes, 500);
+    if (notes === null) return { ok: false, error: "Observações inválidas." };
+    data.notes = notes;
   }
 
   if (Object.keys(data).length === 0) {

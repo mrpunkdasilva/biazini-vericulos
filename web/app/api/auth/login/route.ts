@@ -5,6 +5,7 @@ import {
   verifyUserCredentials,
 } from "@/lib/auth";
 import { checkLoginRateLimit, resetLoginRateLimit } from "@/lib/rate-limit";
+import { touchUserLastLogin } from "@/lib/users";
 
 function getClientKey(request: Request, email: string): string {
   const forwarded = request.headers.get("x-forwarded-for") ?? "";
@@ -46,6 +47,7 @@ export async function POST(request: Request) {
     }
 
     resetLoginRateLimit(rateKey);
+    touchUserLastLogin(verified.email);
     const userAgent = request.headers.get("user-agent") ?? undefined;
     const token = createSessionToken(verified, userAgent);
     const response = NextResponse.json({

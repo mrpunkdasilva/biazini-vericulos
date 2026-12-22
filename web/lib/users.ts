@@ -97,6 +97,9 @@ export function createUser(input: {
   email: string;
   password: string;
   role: UserRole;
+  phone?: string;
+  unit?: string;
+  notes?: string;
 }): PublicUser {
   const users = readUsers();
   const normalizedEmail = input.email.trim().toLowerCase();
@@ -112,6 +115,9 @@ export function createUser(input: {
     role: input.role,
     passwordHash: hashPassword(input.password),
     active: true,
+    phone: input.phone?.trim() || undefined,
+    unit: input.unit?.trim() || undefined,
+    notes: input.notes?.trim() || undefined,
     createdAt: now,
     updatedAt: now,
   };
@@ -122,7 +128,15 @@ export function createUser(input: {
 
 export function updateUser(
   id: string,
-  patch: { name?: string; active?: boolean; password?: string; role?: UserRole }
+  patch: {
+    name?: string;
+    active?: boolean;
+    password?: string;
+    role?: UserRole;
+    phone?: string;
+    unit?: string;
+    notes?: string;
+  }
 ): PublicUser | null {
   const users = readUsers();
   const idx = users.findIndex((u) => u.id === id);
@@ -134,6 +148,9 @@ export function updateUser(
     name: patch.name !== undefined ? patch.name.trim() : current.name,
     active: patch.active !== undefined ? patch.active : current.active,
     role: patch.role !== undefined ? patch.role : current.role,
+    phone: patch.phone !== undefined ? patch.phone.trim() || undefined : current.phone,
+    unit: patch.unit !== undefined ? patch.unit.trim() || undefined : current.unit,
+    notes: patch.notes !== undefined ? patch.notes.trim() || undefined : current.notes,
     passwordHash: patch.password ? hashPassword(patch.password) : current.passwordHash,
     updatedAt: new Date().toISOString(),
   };
@@ -142,6 +159,23 @@ export function updateUser(
   next[idx] = updated;
   writeUsers(next);
   return toPublicUser(updated);
+}
+
+/**
+ * Records the timestamp of the user's most recent successful sign-in.
+ */
+export function touchUserLastLogin(email: string): void {
+  const users = readUsers();
+  const target = email.trim().toLowerCase();
+  const idx = users.findIndex((u) => u.email.toLowerCase() === target);
+  if (idx === -1) return;
+
+  const next = [...users];
+  next[idx] = {
+    ...next[idx],
+    lastLoginAt: new Date().toISOString(),
+  };
+  writeUsers(next);
 }
 
 export function deleteUser(id: string): boolean {

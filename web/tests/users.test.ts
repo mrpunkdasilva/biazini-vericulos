@@ -9,6 +9,7 @@ import {
   hashPassword,
   listUsers,
   resetUsersStoreForTests,
+  touchUserLastLogin,
   updateUser,
   verifyPasswordHash,
 } from "@/lib/users";
@@ -55,31 +56,51 @@ describe("multi-tenant users store, scrypt hashing, and validation", () => {
     expect(verifyPasswordHash("wrong-pass", hashA)).toBe(false);
   });
 
-  it("creates, lists without exposing passwordHash, disables, and deletes users", () => {
+  it("creates, lists without exposing passwordHash, resets password, tracks login, disables, and deletes users", () => {
     const created = createUser({
       name: "Carlos Vendedor",
       email: "Carlos@BiaziniVeiculos.com.br",
       password: "Password@123",
       role: "vendedor",
+      phone: "(11) 99999-0000",
+      unit: "Matriz Franco da Rocha",
+      notes: "Turno manhã",
     });
 
     expect(created.email).toBe("carlos@biaziniveiculos.com.br");
+    expect(created.phone).toBe("(11) 99999-0000");
+    expect(created.unit).toBe("Matriz Franco da Rocha");
     expect("passwordHash" in created).toBe(false);
 
     const listed = listUsers();
     expect(listed).toHaveLength(1);
     expect(listed[0].role).toBe("vendedor");
 
-    // Active seller authenticates normally
+    // Active seller authenticates normally and tracks lastLoginAt
     expect(
       verifyUserCredentials("carlos@biaziniveiculos.com.br", "Password@123")?.role
+    ).toBe("vendedor");
+    touchUserLastLogin("carlos@biaziniveiculos.com.br");
+    expect(findUserByEmail("carlos@biaziniveiculos.com.br")?.lastLoginAt).toBeTruthy();
+
+    // Admin resets seller password and updates details
+    const resetResult = updateUser(created.id, {
+      password: "NewResetPass@2026",
+      unit: "Loja 2 — Centro",
+    });
+    expect(resetResult?.unit).toBe("Loja 2 — Centro");
+    expect(
+      verifyUserCredentials("carlos@biaziniveiculos.com.br", "Password@123")
+    ).toBeNull();
+    expect(
+      verifyUserCredentials("carlos@biaziniveiculos.com.br", "NewResetPass@2026")?.role
     ).toBe("vendedor");
 
     // Deactivated seller cannot authenticate
     const disabled = updateUser(created.id, { active: false });
     expect(disabled?.active).toBe(false);
     expect(
-      verifyUserCredentials("carlos@biaziniveiculos.com.br", "Password@123")
+      verifyUserCredentials("carlos@biaziniveiculos.com.br", "NewResetPass@2026")
     ).toBeNull();
 
     // Prevent duplicate email
