@@ -42,6 +42,7 @@ import {
   useToast,
 } from "@opalacorp/ametista";
 import { BrandBadge } from "@/components/brand-badge";
+import { VehicleStatusControl } from "@/components/vehicle-status-control";
 import {
   calculateFinancingEstimate,
   FINANCING_TERMS,
@@ -1222,19 +1223,12 @@ export function SellerDashboard({
                     </Badge>
                   </Box>
 
-                  <SegmentedControl
-                    label="Situação do veículo no pátio"
-                    size="sm"
-                    fullWidth
-                    value={calculatorVehicle.status}
-                    onValueChange={(val) =>
-                      handleStatusChange(calculatorVehicle.id, val as VehicleStatus)
+                  <VehicleStatusControl
+                    status={calculatorVehicle.status}
+                    disabled={busyId === calculatorVehicle.id}
+                    onChange={(nextStatus) =>
+                      handleStatusChange(calculatorVehicle.id, nextStatus)
                     }
-                    options={[
-                      { value: "disponivel", label: "Disponível" },
-                      { value: "reservado", label: "Reservado" },
-                      { value: "vendido", label: "Vendido" },
-                    ]}
                   />
 
                   <Box className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
@@ -1342,25 +1336,13 @@ export function SellerDashboard({
             </Box>
 
             {/* Unambiguous single status switcher */}
-            <Box className="space-y-1.5">
-              <Text className="text-xs font-bold uppercase tracking-wider text-zinc-500">
-                Atualizar situação no pátio
-              </Text>
-              <SegmentedControl
-                label="Atualizar situação do veículo"
-                size="sm"
-                fullWidth
-                value={inspectedVehicle.status}
-                onValueChange={(val) =>
-                  handleStatusChange(inspectedVehicle.id, val as VehicleStatus)
-                }
-                options={[
-                  { value: "disponivel", label: "Disponível" },
-                  { value: "reservado", label: "Reservado" },
-                  { value: "vendido", label: "Vendido" },
-                ]}
-              />
-            </Box>
+            <VehicleStatusControl
+              status={inspectedVehicle.status}
+              disabled={busyId === inspectedVehicle.id}
+              onChange={(nextStatus) =>
+                handleStatusChange(inspectedVehicle.id, nextStatus)
+              }
+            />
 
             {/* Full counter simulator */}
             {renderSimulatorBlock(inspectedVehicle)}

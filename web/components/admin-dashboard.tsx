@@ -50,6 +50,7 @@ import {
   useToast,
 } from "@opalacorp/ametista";
 import { BrandBadge } from "@/components/brand-badge";
+import { VehicleStatusControl } from "@/components/vehicle-status-control";
 import type { UserSession } from "@/lib/auth";
 import { calculateFinancingEstimate } from "@/lib/financing";
 import { formatKm, formatPriceBRL } from "@/lib/format";
@@ -1958,25 +1959,13 @@ export function AdminDashboard({
             </Box>
 
             {/* Quick status switcher inside drawer */}
-            <Box>
-              <Text className="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-500">
-                Status operacional
-              </Text>
-              <SegmentedControl
-                label="Alterar status do veículo"
-                size="sm"
-                fullWidth
-                value={inspectedVehicle.status}
-                onValueChange={(val) =>
-                  handleStatusChange(inspectedVehicle.id, val as VehicleStatus)
-                }
-                options={[
-                  { value: "disponivel", label: "Disponível" },
-                  { value: "reservado", label: "Reservado" },
-                  { value: "vendido", label: "Vendido" },
-                ]}
-              />
-            </Box>
+            <VehicleStatusControl
+              status={inspectedVehicle.status}
+              disabled={busyId === inspectedVehicle.id}
+              onChange={(nextStatus) =>
+                handleStatusChange(inspectedVehicle.id, nextStatus)
+              }
+            />
 
             {/* Desk quick financing reference for salesperson */}
             {inspectedFinancing && (
