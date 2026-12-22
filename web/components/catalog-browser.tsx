@@ -3,18 +3,23 @@
 import { useMemo, useState } from "react";
 import {
   Badge,
+  Box,
   Button,
   ButtonLink,
   Card,
   Container,
+  DescriptionDetails,
+  DescriptionList,
+  DescriptionTerm,
   Heading,
   Input,
   Region,
+  Select,
+  Span,
   Text,
 } from "@opalacorp/ametista";
 import {
   ArrowRight,
-  Calendar,
   Car,
   CarFront,
   DollarSign,
@@ -167,8 +172,8 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
   return (
     <Region aria-labelledby="estoque-heading" className="bg-zinc-50 py-12">
       <Container>
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
+        <Box className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <Box>
             <Badge tone="danger" appearance="soft">
               Estoque atualizado
             </Badge>
@@ -182,9 +187,9 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
             <Text className="mt-1 text-sm text-zinc-600 sm:text-base">
               Filtre por marca, categoria, ano, câmbio ou preço e fale direto no WhatsApp.
             </Text>
-          </div>
+          </Box>
 
-          <div className="w-full md:w-80">
+          <Box className="w-full md:w-80">
             <Input
               label="Buscar marca ou modelo"
               hideLabel
@@ -194,19 +199,19 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
               placeholder="Buscar marca, modelo ou ano..."
               prefix={<Search className="h-4 w-4 text-zinc-400" aria-hidden="true" />}
             />
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {/* Filter panel */}
         <Card variant="outlined" className="mt-6 space-y-4 border-zinc-200 bg-white p-5">
-          {/* Row 1: Brands with emblems */}
+          {/* Brands */}
           {availableBrands.length > 0 && (
-            <div>
-              <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+            <Box>
+              <Text className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">
                 <Car className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
                 Marcas
-              </p>
-              <div className="flex flex-wrap gap-2">
+              </Text>
+              <Box className="flex flex-wrap gap-2">
                 <Button
                   type="button"
                   size="sm"
@@ -219,32 +224,29 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
                 {availableBrands.map((brand) => {
                   const isActive = brandFilter === brand;
                   return (
-                    <button
+                    <Button
                       key={brand}
                       type="button"
+                      size="sm"
+                      variant={isActive ? "primary" : "tertiary"}
+                      startIcon={<BrandBadge brand={brand} size="sm" />}
                       onClick={() => setBrandFilter(isActive ? "Todas" : brand)}
-                      className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
-                        isActive
-                          ? "border-red-600 bg-red-600 text-white shadow-sm"
-                          : "border-zinc-200 bg-zinc-50 text-zinc-800 hover:border-zinc-300 hover:bg-zinc-100"
-                      }`}
                     >
-                      <BrandBadge brand={brand} size="sm" />
-                      <span>{brand}</span>
-                    </button>
+                      {brand}
+                    </Button>
                   );
                 })}
-              </div>
-            </div>
+              </Box>
+            </Box>
           )}
 
-          {/* Row 2: Categories with icons */}
-          <div className="border-t border-zinc-100 pt-4">
-            <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+          {/* Categories */}
+          <Box className="border-t border-zinc-100 pt-4">
+            <Text className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">
               <LayoutGrid className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
               Categoria
-            </p>
-            <div className="flex flex-wrap gap-2">
+            </Text>
+            <Box className="flex flex-wrap gap-2">
               {CATEGORY_FILTERS.map((cat) => (
                 <Button
                   key={cat.key}
@@ -257,16 +259,16 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
                   {cat.label}
                 </Button>
               ))}
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          {/* Row 3: Price range with icons */}
-          <div className="border-t border-zinc-100 pt-4">
-            <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+          {/* Price range */}
+          <Box className="border-t border-zinc-100 pt-4">
+            <Text className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">
               <DollarSign className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
               Faixa de preço
-            </p>
-            <div className="flex flex-wrap gap-2">
+            </Text>
+            <Box className="flex flex-wrap gap-2">
               {PRICE_FILTERS.map((filter) => (
                 <Button
                   key={filter.key}
@@ -279,103 +281,56 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
                   {filter.label}
                 </Button>
               ))}
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          {/* Row 4: Year, Transmission, Fuel, Sort */}
-          <div className="grid gap-3 border-t border-zinc-100 pt-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <label
-                htmlFor="filter-year"
-                className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500"
-              >
-                <Calendar className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
-                Ano do modelo
-              </label>
-              <select
-                id="filter-year"
-                value={yearFilter}
-                onChange={(e) => setYearFilter(e.target.value)}
-                className="h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-red-600 focus:outline-none"
-              >
-                <option value="Todos">Todos os anos</option>
-                {availableYears.map((yr) => (
-                  <option key={yr} value={yr}>
-                    {yr}
-                  </option>
-                ))}
-              </select>
-            </div>
+          {/* Year, Transmission, Fuel, Sort using Ametista Select */}
+          <Box className="grid gap-3 border-t border-zinc-100 pt-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Select
+              label="Ano do modelo"
+              value={yearFilter}
+              onValueChange={(value) => setYearFilter(value ?? "Todos")}
+              options={[
+                { label: "Todos os anos", value: "Todos" },
+                ...availableYears.map((yr) => ({ label: yr, value: yr })),
+              ]}
+            />
+            <Select
+              label="Câmbio"
+              value={transmissionFilter}
+              onValueChange={(value) =>
+                setTransmissionFilter((value ?? "Todos") as "Todos" | VehicleTransmission)
+              }
+              options={[
+                { label: "Todos os câmbios", value: "Todos" },
+                { label: "Manual", value: "Manual" },
+                { label: "Automático", value: "Automático" },
+              ]}
+            />
+            <Select
+              label="Combustível"
+              value={fuelFilter}
+              onValueChange={(value) => setFuelFilter((value ?? "Todos") as "Todos" | VehicleFuel)}
+              options={[
+                { label: "Todos", value: "Todos" },
+                ...availableFuels.map((fuel) => ({ label: fuel, value: fuel })),
+              ]}
+            />
+            <Select
+              label="Ordenar por"
+              value={sortBy}
+              onValueChange={(value) => setSortBy((value ?? "recent") as SortOption)}
+              options={[
+                { label: "Mais recentes", value: "recent" },
+                { label: "Menor preço", value: "price-asc" },
+                { label: "Maior preço", value: "price-desc" },
+                { label: "Menor quilometragem", value: "km-asc" },
+                { label: "Ano mais novo", value: "year-desc" },
+              ]}
+            />
+          </Box>
 
-            <div>
-              <label
-                htmlFor="filter-transmission"
-                className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500"
-              >
-                <Settings2 className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
-                Câmbio
-              </label>
-              <select
-                id="filter-transmission"
-                value={transmissionFilter}
-                onChange={(e) =>
-                  setTransmissionFilter(e.target.value as "Todos" | VehicleTransmission)
-                }
-                className="h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-red-600 focus:outline-none"
-              >
-                <option value="Todos">Todos os câmbios</option>
-                <option value="Manual">Manual</option>
-                <option value="Automático">Automático</option>
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="filter-fuel"
-                className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500"
-              >
-                <Fuel className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
-                Combustível
-              </label>
-              <select
-                id="filter-fuel"
-                value={fuelFilter}
-                onChange={(e) => setFuelFilter(e.target.value as "Todos" | VehicleFuel)}
-                className="h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-red-600 focus:outline-none"
-              >
-                <option value="Todos">Todos</option>
-                {availableFuels.map((fuel) => (
-                  <option key={fuel} value={fuel}>
-                    {fuel}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="filter-sort"
-                className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500"
-              >
-                <Gauge className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
-                Ordenar por
-              </label>
-              <select
-                id="filter-sort"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as SortOption)}
-                className="h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-red-600 focus:outline-none"
-              >
-                <option value="recent">Mais recentes</option>
-                <option value="price-asc">Menor preço</option>
-                <option value="price-desc">Maior preço</option>
-                <option value="km-asc">Menor quilometragem</option>
-                <option value="year-desc">Ano mais novo</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3">
+          <Box className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3">
             <Text className="text-xs font-semibold text-zinc-600">
               {filteredVehicles.length}{" "}
               {filteredVehicles.length === 1 ? "veículo encontrado" : "veículos encontrados"}
@@ -391,7 +346,7 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
                 Limpar todos os filtros
               </Button>
             )}
-          </div>
+          </Box>
         </Card>
 
         {filteredVehicles.length === 0 ? (
@@ -399,7 +354,7 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
             <Text className="text-sm font-medium text-zinc-700">
               Nenhum veículo encontrado com os filtros selecionados.
             </Text>
-            <div className="mt-3">
+            <Box className="mt-3">
               <Button
                 type="button"
                 variant="link"
@@ -409,10 +364,10 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
               >
                 Limpar filtros
               </Button>
-            </div>
+            </Box>
           </Card>
         ) : (
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <Box className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filteredVehicles.map((vehicle) => {
               const vehicleTitle = `${vehicle.brand} ${vehicle.model}`;
               const whatsappHref = buildWhatsAppUrl(
@@ -458,60 +413,77 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                     ) : (
-                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[radial-gradient(circle_at_50%_40%,rgba(220,38,38,0.18),transparent_65%)] p-6 text-center">
+                      <Box className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[radial-gradient(circle_at_50%_40%,rgba(220,38,38,0.18),transparent_65%)] p-6 text-center">
                         <BrandBadge brand={vehicle.brand} size="md" />
-                        <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+                        <Span className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
                           {vehicle.brand} · {vehicle.year}
-                        </span>
-                        <span className="text-[11px] text-zinc-500">
+                        </Span>
+                        <Span className="text-[11px] text-zinc-500">
                           Fotos reais sob consulta no WhatsApp
-                        </span>
-                      </div>
+                        </Span>
+                      </Box>
                     )}
                   </Card.MediaFrame>
 
-                  <div className="flex flex-1 flex-col p-5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <h2 className="truncate text-lg font-extrabold tracking-tight text-zinc-950">
+                  <Box className="flex flex-1 flex-col p-5">
+                    <Box className="flex items-start justify-between gap-3">
+                      <Box className="min-w-0">
+                        <Heading
+                          level={2}
+                          className="truncate text-lg font-extrabold tracking-tight text-zinc-950"
+                        >
                           {vehicleTitle}
-                        </h2>
-                        <p className="truncate text-sm text-zinc-500">{vehicle.version}</p>
-                      </div>
+                        </Heading>
+                        <Text className="truncate text-sm text-zinc-500">{vehicle.version}</Text>
+                      </Box>
                       <Badge tone="neutral" appearance="soft" className="shrink-0 font-semibold">
                         {vehicle.year}
                       </Badge>
-                    </div>
+                    </Box>
 
-                    <div className="mt-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">
+                    <Box className="mt-4">
+                      <Text className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">
                         Valor à vista ou financiado
-                      </p>
-                      <p className="text-2xl font-extrabold tracking-tight text-zinc-950">
+                      </Text>
+                      <Text className="text-2xl font-extrabold tracking-tight text-zinc-950">
                         {formatPriceBRL(vehicle.price)}
-                      </p>
-                    </div>
+                      </Text>
+                    </Box>
 
-                    <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 border-y border-zinc-100 py-3.5 text-xs font-medium text-zinc-600">
-                      <div className="flex items-center gap-1.5">
+                    <DescriptionList className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 border-y border-zinc-100 py-3.5 text-xs font-medium text-zinc-600">
+                      <Box className="flex items-center gap-1.5">
+                        <DescriptionTerm className="sr-only">Quilometragem</DescriptionTerm>
                         <Gauge className="h-3.5 w-3.5 shrink-0 text-red-600" aria-hidden="true" />
-                        <span className="truncate">{formatKm(vehicle.km)}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <Settings2 className="h-3.5 w-3.5 shrink-0 text-red-600" aria-hidden="true" />
-                        <span className="truncate">{vehicle.transmission}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
+                        <DescriptionDetails className="truncate">
+                          {formatKm(vehicle.km)}
+                        </DescriptionDetails>
+                      </Box>
+                      <Box className="flex items-center gap-1.5">
+                        <DescriptionTerm className="sr-only">Câmbio</DescriptionTerm>
+                        <Settings2
+                          className="h-3.5 w-3.5 shrink-0 text-red-600"
+                          aria-hidden="true"
+                        />
+                        <DescriptionDetails className="truncate">
+                          {vehicle.transmission}
+                        </DescriptionDetails>
+                      </Box>
+                      <Box className="flex items-center gap-1.5">
+                        <DescriptionTerm className="sr-only">Combustível</DescriptionTerm>
                         <Fuel className="h-3.5 w-3.5 shrink-0 text-red-600" aria-hidden="true" />
-                        <span className="truncate">{vehicle.fuel}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <Palette className="h-3.5 w-3.5 shrink-0 text-red-600" aria-hidden="true" />
-                        <span className="truncate">{vehicle.color}</span>
-                      </div>
-                    </dl>
+                        <DescriptionDetails className="truncate">{vehicle.fuel}</DescriptionDetails>
+                      </Box>
+                      <Box className="flex items-center gap-1.5">
+                        <DescriptionTerm className="sr-only">Cor</DescriptionTerm>
+                        <Palette
+                          className="h-3.5 w-3.5 shrink-0 text-red-600"
+                          aria-hidden="true"
+                        />
+                        <DescriptionDetails className="truncate">{vehicle.color}</DescriptionDetails>
+                      </Box>
+                    </DescriptionList>
 
-                    <div className="mt-auto flex flex-col gap-2 pt-4">
+                    <Box className="mt-auto flex flex-col gap-2 pt-4">
                       <ButtonLink
                         href={whatsappHref}
                         target="_blank"
@@ -534,12 +506,12 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
                       >
                         Ver detalhes do veículo
                       </ButtonLink>
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 </Card>
               );
             })}
-          </div>
+          </Box>
         )}
       </Container>
     </Region>

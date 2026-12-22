@@ -1,6 +1,6 @@
 "use client";
 
-import { ButtonLink, Container } from "@opalacorp/ametista";
+import { ButtonLink, Container, LandmarkHeader, Nav } from "@opalacorp/ametista";
 import { MessageCircle } from "lucide-react";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
@@ -10,7 +10,7 @@ const GENERAL_WHATSAPP_URL = buildWhatsAppUrl(
 
 export function Header() {
   return (
-    <header className="sticky top-0 z-40 border-b border-zinc-800 bg-zinc-950/95 text-white backdrop-blur-sm">
+    <LandmarkHeader className="sticky top-0 z-40 border-b border-zinc-800 bg-zinc-950/95 text-white backdrop-blur-sm">
       <Container className="flex items-center justify-between py-2.5">
         <a href="/" className="flex items-center gap-3">
           <img
@@ -22,7 +22,7 @@ export function Header() {
           />
         </a>
 
-        <nav
+        <Nav
           aria-label="Navegação principal"
           className="hidden items-center gap-6 text-sm font-medium text-zinc-300 md:flex"
         >
@@ -44,7 +44,7 @@ export function Header() {
           <a href="/#localizacao" className="transition hover:text-white">
             Localização
           </a>
-        </nav>
+        </Nav>
 
         <ButtonLink
           href={GENERAL_WHATSAPP_URL}
@@ -57,6 +57,6 @@ export function Header() {
           WhatsApp
         </ButtonLink>
       </Container>
-    </header>
+    </LandmarkHeader>
   );
 }

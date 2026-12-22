@@ -8,9 +8,11 @@ import {
   ButtonLink,
   Card,
   Container,
+  CurrencyInput,
   Heading,
   Input,
   Region,
+  Select,
   Text,
 } from "@opalacorp/ametista";
 import { CheckCircle2, ExternalLink, LogOut, Plus, Trash2 } from "lucide-react";
@@ -41,7 +43,8 @@ export function AdminDashboard({
   const [version, setVersion] = useState("");
   const [year, setYear] = useState("2022/2022");
   const [km, setKm] = useState("45000");
-  const [price, setPrice] = useState("");
+  const [priceCents, setPriceCents] = useState("");
+  const [priceNumeric, setPriceNumeric] = useState(0);
   const [color, setColor] = useState("Prata");
   const [category, setCategory] = useState<VehicleCategory>("Hatch");
   const [transmission, setTransmission] = useState<VehicleTransmission>("Manual");
@@ -68,7 +71,7 @@ export function AdminDashboard({
           version,
           year,
           km: Number(km),
-          price: Number(price),
+          price: Math.round(priceNumeric),
           color,
           category,
           transmission,
@@ -88,7 +91,8 @@ export function AdminDashboard({
       setBrand("");
       setModel("");
       setVersion("");
-      setPrice("");
+      setPriceCents("");
+      setPriceNumeric(0);
       setHighlight("");
       setDescription("");
       setFeedback(`Veículo ${data.vehicle.brand} ${data.vehicle.model} publicado no catálogo!`);
@@ -222,14 +226,15 @@ export function AdminDashboard({
               onChange={(e) => setYear(e.target.value)}
               placeholder="2022/2022"
             />
-            <Input
-              label="Preço (R$)"
-              type="number"
+            <CurrencyInput
+              label="Preço"
+              locale="pt-BR"
+              currency="BRL"
               required
-              min={1000}
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              placeholder="54900"
+              value={priceCents}
+              onValueChange={(_masked, raw) => setPriceCents(raw)}
+              onNumericChange={(val) => setPriceNumeric(Math.max(0, val))}
+              placeholder="R$ 0,00"
             />
             <Input
               label="Quilometragem"
@@ -250,54 +255,41 @@ export function AdminDashboard({
               placeholder="Ex.: Baixa km"
             />
 
-            <div>
-              <label htmlFor="veh-cat" className="block text-sm font-medium text-zinc-700">
-                Categoria
-              </label>
-              <select
-                id="veh-cat"
-                value={category}
-                onChange={(e) => setCategory(e.target.value as VehicleCategory)}
-                className="mt-1.5 h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900"
-              >
-                <option value="Hatch">Hatch</option>
-                <option value="Sedan">Sedan</option>
-                <option value="SUV">SUV</option>
-                <option value="Utilitário">Utilitário</option>
-              </select>
-            </div>
+            <Select
+              label="Categoria"
+              value={category}
+              onValueChange={(value) => setCategory((value ?? "Hatch") as VehicleCategory)}
+              options={[
+                { label: "Hatch", value: "Hatch" },
+                { label: "Sedan", value: "Sedan" },
+                { label: "SUV", value: "SUV" },
+                { label: "Utilitário", value: "Utilitário" },
+              ]}
+            />
 
-            <div>
-              <label htmlFor="veh-trans" className="block text-sm font-medium text-zinc-700">
-                Câmbio
-              </label>
-              <select
-                id="veh-trans"
-                value={transmission}
-                onChange={(e) => setTransmission(e.target.value as VehicleTransmission)}
-                className="mt-1.5 h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900"
-              >
-                <option value="Manual">Manual</option>
-                <option value="Automático">Automático</option>
-              </select>
-            </div>
+            <Select
+              label="Câmbio"
+              value={transmission}
+              onValueChange={(value) =>
+                setTransmission((value ?? "Manual") as VehicleTransmission)
+              }
+              options={[
+                { label: "Manual", value: "Manual" },
+                { label: "Automático", value: "Automático" },
+              ]}
+            />
 
-            <div>
-              <label htmlFor="veh-fuel" className="block text-sm font-medium text-zinc-700">
-                Combustível
-              </label>
-              <select
-                id="veh-fuel"
-                value={fuel}
-                onChange={(e) => setFuel(e.target.value as VehicleFuel)}
-                className="mt-1.5 h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900"
-              >
-                <option value="Flex">Flex</option>
-                <option value="Gasolina">Gasolina</option>
-                <option value="Diesel">Diesel</option>
-                <option value="Elétrico">Elétrico</option>
-              </select>
-            </div>
+            <Select
+              label="Combustível"
+              value={fuel}
+              onValueChange={(value) => setFuel((value ?? "Flex") as VehicleFuel)}
+              options={[
+                { label: "Flex", value: "Flex" },
+                { label: "Gasolina", value: "Gasolina" },
+                { label: "Diesel", value: "Diesel" },
+                { label: "Elétrico", value: "Elétrico" },
+              ]}
+            />
 
             <Input
               label="Descrição curta"

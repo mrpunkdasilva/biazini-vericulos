@@ -3,13 +3,19 @@
 import { useMemo, useState } from "react";
 import {
   Badge,
+  Box,
   Button,
   ButtonLink,
   Card,
   Container,
+  CurrencyInput,
+  DescriptionDetails,
+  DescriptionList,
+  DescriptionTerm,
   Heading,
   Input,
   Region,
+  Span,
   Text,
 } from "@opalacorp/ametista";
 import {
@@ -38,14 +44,13 @@ const DOWN_PAYMENT_PRESETS = [0.2, 0.3, 0.5] as const;
 export function FinancingSimulator({ vehicle }: { vehicle: Vehicle }) {
   const initialDownPayment = Math.round(vehicle.price * 0.2);
 
-  const [downPaymentInput, setDownPaymentInput] = useState(String(initialDownPayment));
+  const [downPaymentCents, setDownPaymentCents] = useState(String(initialDownPayment * 100));
+  const [downPaymentNumeric, setDownPaymentNumeric] = useState(initialDownPayment);
   const [months, setMonths] = useState<FinancingTerm>(48);
   const [name, setName] = useState("");
   const [hasTradeIn, setHasTradeIn] = useState<"Não" | "Sim">("Não");
   const [tradeInDetails, setTradeInDetails] = useState("");
   const [submittedUrl, setSubmittedUrl] = useState<string | null>(null);
-
-  const downPaymentNumeric = Math.max(0, Number(downPaymentInput.replace(/[^\d.]/g, "")) || 0);
 
   const estimate = useMemo(
     () =>
@@ -59,6 +64,11 @@ export function FinancingSimulator({ vehicle }: { vehicle: Vehicle }) {
   );
 
   const vehicleTitle = `${vehicle.brand} ${vehicle.model}`;
+
+  function applyPreset(presetValue: number) {
+    setDownPaymentNumeric(presetValue);
+    setDownPaymentCents(String(Math.round(presetValue * 100)));
+  }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -86,7 +96,7 @@ export function FinancingSimulator({ vehicle }: { vehicle: Vehicle }) {
   return (
     <Region aria-labelledby="financiamento-heading" className="bg-zinc-50 py-10">
       <Container>
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <Box className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <ButtonLink
             href={`/estoque/${vehicle.slug}`}
             variant="tertiary"
@@ -99,11 +109,11 @@ export function FinancingSimulator({ vehicle }: { vehicle: Vehicle }) {
             <Calculator className="mr-1.5 inline h-3.5 w-3.5" aria-hidden="true" />
             Simulador estimativo
           </Badge>
-        </div>
+        </Box>
 
-        <div className="grid gap-8 lg:grid-cols-12">
+        <Box className="grid gap-8 lg:grid-cols-12">
           {/* Left column: simulator form */}
-          <div className="lg:col-span-7">
+          <Box className="lg:col-span-7">
             <Card variant="elevated" className="border-zinc-200 bg-white p-6 sm:p-8">
               <Heading
                 id="financiamento-heading"
@@ -118,42 +128,44 @@ export function FinancingSimulator({ vehicle }: { vehicle: Vehicle }) {
               </Text>
 
               <form onSubmit={handleSubmit} className="mt-6 space-y-6">
-                {/* Down payment */}
-                <div>
-                  <Input
-                    label="Valor da entrada (R$)"
-                    type="number"
-                    min={0}
-                    max={vehicle.price}
-                    step={500}
-                    value={downPaymentInput}
-                    onChange={(event) => setDownPaymentInput(event.target.value)}
+                {/* Down payment using Ametista CurrencyInput */}
+                <Box>
+                  <CurrencyInput
+                    label="Valor da entrada"
+                    locale="pt-BR"
+                    currency="BRL"
+                    value={downPaymentCents}
+                    onValueChange={(_masked, raw) => setDownPaymentCents(raw)}
+                    onNumericChange={(value) =>
+                      setDownPaymentNumeric(Math.min(vehicle.price, Math.max(0, value)))
+                    }
+                    hint={`Máximo: ${formatPriceBRL(vehicle.price)}`}
                   />
-                  <div className="mt-2.5 flex flex-wrap gap-2">
+                  <Box className="mt-2.5 flex flex-wrap gap-2">
                     {DOWN_PAYMENT_PRESETS.map((ratio) => {
                       const presetValue = Math.round(vehicle.price * ratio);
-                      const isActive = estimate.downPayment === presetValue;
+                      const isActive = Math.round(estimate.downPayment) === presetValue;
                       return (
                         <Button
                           key={ratio}
                           type="button"
                           size="sm"
                           variant={isActive ? "primary" : "tertiary"}
-                          onClick={() => setDownPaymentInput(String(presetValue))}
+                          onClick={() => applyPreset(presetValue)}
                         >
                           {Math.round(ratio * 100)}% ({formatPriceBRL(presetValue)})
                         </Button>
                       );
                     })}
-                  </div>
-                </div>
+                  </Box>
+                </Box>
 
                 {/* Term selector */}
-                <div>
-                  <span className="block text-sm font-medium text-zinc-800">
+                <Box>
+                  <Text className="text-sm font-medium text-zinc-800">
                     Prazo desejado (parcelas)
-                  </span>
-                  <div className="mt-2 grid grid-cols-5 gap-2">
+                  </Text>
+                  <Box className="mt-2 grid grid-cols-5 gap-2">
                     {FINANCING_TERMS.map((term) => (
                       <Button
                         key={term}
@@ -165,39 +177,39 @@ export function FinancingSimulator({ vehicle }: { vehicle: Vehicle }) {
                         {term}x
                       </Button>
                     ))}
-                  </div>
-                </div>
+                  </Box>
+                </Box>
 
                 {/* Estimated result box */}
-                <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 text-white">
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <p className="text-xs font-medium uppercase tracking-wide text-zinc-400">
+                <Box className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 text-white">
+                  <Box className="grid gap-4 sm:grid-cols-2">
+                    <Box>
+                      <Text className="text-xs font-medium uppercase tracking-wide text-zinc-400">
                         Valor financiado
-                      </p>
-                      <p className="mt-1 text-xl font-bold text-white">
+                      </Text>
+                      <Text className="mt-1 text-xl font-bold text-white">
                         {formatPriceBRL(estimate.financedAmount)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs font-medium uppercase tracking-wide text-red-400">
+                      </Text>
+                    </Box>
+                    <Box>
+                      <Text className="text-xs font-medium uppercase tracking-wide text-red-400">
                         Parcela estimada ({estimate.months}x)
-                      </p>
-                      <p className="mt-1 text-2xl font-extrabold text-white">
+                      </Text>
+                      <Text className="mt-1 text-2xl font-extrabold text-white">
                         {formatPriceBRL(estimate.estimatedInstallment)}
-                        <span className="text-xs font-normal text-zinc-400"> /mês</span>
-                      </p>
-                    </div>
-                  </div>
-                  <p className="mt-3 border-t border-zinc-800 pt-3 text-[11px] leading-relaxed text-zinc-400">
+                        <Span className="text-xs font-normal text-zinc-400"> /mês</Span>
+                      </Text>
+                    </Box>
+                  </Box>
+                  <Text className="mt-3 border-t border-zinc-800 pt-3 text-[11px] leading-relaxed text-zinc-400">
                     Estimativa ilustrativa com taxa de referência de 1,99% a.m. (sem IOF/TAC).
                     Condições finais e aprovação dependem da análise de crédito das financeiras
                     parceiras.
-                  </p>
-                </div>
+                  </Text>
+                </Box>
 
                 {/* Lead info */}
-                <div className="grid gap-4 border-t border-zinc-100 pt-5 sm:grid-cols-2">
+                <Box className="grid gap-4 border-t border-zinc-100 pt-5 sm:grid-cols-2">
                   <Input
                     label="Seu nome"
                     type="text"
@@ -207,11 +219,11 @@ export function FinancingSimulator({ vehicle }: { vehicle: Vehicle }) {
                     placeholder="Ex.: Carlos Silva"
                   />
 
-                  <div>
-                    <span className="block text-sm font-medium text-zinc-800">
+                  <Box>
+                    <Text className="text-sm font-medium text-zinc-800">
                       Vai colocar veículo na troca?
-                    </span>
-                    <div className="mt-1.5 grid grid-cols-2 gap-2">
+                    </Text>
+                    <Box className="mt-1.5 grid grid-cols-2 gap-2">
                       {(["Não", "Sim"] as const).map((option) => (
                         <Button
                           key={option}
@@ -223,9 +235,9 @@ export function FinancingSimulator({ vehicle }: { vehicle: Vehicle }) {
                           {option}
                         </Button>
                       ))}
-                    </div>
-                  </div>
-                </div>
+                    </Box>
+                  </Box>
+                </Box>
 
                 {hasTradeIn === "Sim" && (
                   <Input
@@ -262,18 +274,18 @@ export function FinancingSimulator({ vehicle }: { vehicle: Vehicle }) {
                   </Text>
                 )}
 
-                <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-zinc-500">
+                <Text className="flex items-center justify-center gap-1.5 text-center text-[11px] text-zinc-500">
                   <ShieldCheck className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
                   Privacidade garantida: não coletamos CPF nem salvamos dados neste site (LGPD).
-                </p>
+                </Text>
               </form>
             </Card>
-          </div>
+          </Box>
 
           {/* Right column: selected vehicle summary */}
-          <div className="lg:col-span-5">
+          <Box className="lg:col-span-5">
             <Card variant="outlined" className="overflow-hidden border-zinc-200 bg-white">
-              <div className="flex h-48 items-center justify-center bg-gradient-to-br from-zinc-900 via-zinc-950 to-black">
+              <Box className="flex h-48 items-center justify-center bg-gradient-to-br from-zinc-900 via-zinc-950 to-black">
                 {vehicle.images[0] ? (
                   <img
                     src={vehicle.images[0]}
@@ -281,59 +293,63 @@ export function FinancingSimulator({ vehicle }: { vehicle: Vehicle }) {
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex flex-col items-center gap-2 text-center">
+                  <Box className="flex flex-col items-center gap-2 text-center">
                     <BrandBadge brand={vehicle.brand} size="md" />
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                    <Span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
                       {vehicleTitle} · {vehicle.year}
-                    </span>
-                  </div>
+                    </Span>
+                  </Box>
                 )}
-              </div>
+              </Box>
 
-              <div className="p-6">
-                <div className="flex flex-wrap items-center gap-2">
+              <Box className="p-6">
+                <Box className="flex flex-wrap items-center gap-2">
                   <Badge tone="neutral" appearance="soft">
                     {vehicle.category}
                   </Badge>
                   <Badge tone="neutral" appearance="soft">
                     {vehicle.year}
                   </Badge>
-                </div>
+                </Box>
 
                 <Heading level={2} className="mt-3 text-xl font-extrabold text-zinc-950">
                   {vehicleTitle}
                 </Heading>
                 <Text className="text-sm text-zinc-500">{vehicle.version}</Text>
 
-                <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-zinc-400">
+                <Text className="mt-4 text-xs font-semibold uppercase tracking-wide text-zinc-400">
                   Preço base do veículo
-                </p>
-                <p className="text-2xl font-extrabold text-zinc-950">
+                </Text>
+                <Text className="text-2xl font-extrabold text-zinc-950">
                   {formatPriceBRL(vehicle.price)}
-                </p>
+                </Text>
 
-                <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-zinc-100 pt-4 text-xs font-medium text-zinc-600">
-                  <div className="flex items-center gap-1.5">
+                <DescriptionList className="mt-5 grid grid-cols-2 gap-3 border-t border-zinc-100 pt-4 text-xs font-medium text-zinc-600">
+                  <Box className="flex items-center gap-1.5">
+                    <DescriptionTerm className="sr-only">Quilometragem</DescriptionTerm>
                     <Gauge className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
-                    <span>{formatKm(vehicle.km)}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
+                    <DescriptionDetails>{formatKm(vehicle.km)}</DescriptionDetails>
+                  </Box>
+                  <Box className="flex items-center gap-1.5">
+                    <DescriptionTerm className="sr-only">Câmbio</DescriptionTerm>
                     <Settings2 className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
-                    <span>{vehicle.transmission}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
+                    <DescriptionDetails>{vehicle.transmission}</DescriptionDetails>
+                  </Box>
+                  <Box className="flex items-center gap-1.5">
+                    <DescriptionTerm className="sr-only">Combustível</DescriptionTerm>
                     <Fuel className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
-                    <span>{vehicle.fuel}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
+                    <DescriptionDetails>{vehicle.fuel}</DescriptionDetails>
+                  </Box>
+                  <Box className="flex items-center gap-1.5">
+                    <DescriptionTerm className="sr-only">Cor</DescriptionTerm>
                     <Palette className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
-                    <span>{vehicle.color}</span>
-                  </div>
-                </dl>
-              </div>
+                    <DescriptionDetails>{vehicle.color}</DescriptionDetails>
+                  </Box>
+                </DescriptionList>
+              </Box>
             </Card>
-          </div>
-        </div>
+          </Box>
+        </Box>
       </Container>
     </Region>
   );

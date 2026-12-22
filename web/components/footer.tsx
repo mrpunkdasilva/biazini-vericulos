@@ -1,10 +1,10 @@
 "use client";
 
-import { Container, Text } from "@opalacorp/ametista";
+import { Container, LandmarkFooter, Text } from "@opalacorp/ametista";
 
 export function Footer() {
   return (
-    <footer className="border-t border-zinc-800 bg-zinc-950 py-8 text-center text-zinc-400">
+    <LandmarkFooter className="border-t border-zinc-800 bg-zinc-950 py-8 text-center text-zinc-400">
       <Container>
         <Text className="text-xs text-zinc-300">
           Biazini Comércio de Veículos, Motos e Caminhões Limitada · CNPJ 44.539.985/0001-01 ·
@@ -14,6 +14,6 @@ export function Footer() {
           Protótipo de demonstração comercial — Opala Consultoria
         </Text>
       </Container>
-    </footer>
+    </LandmarkFooter>
   );
 }

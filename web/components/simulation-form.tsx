@@ -3,22 +3,28 @@
 import { useState } from "react";
 import {
   Badge,
+  Box,
   Button,
   Card,
   Container,
+  CurrencyInput,
   Heading,
   Input,
+  List,
+  ListItem,
   Region,
   Text,
 } from "@opalacorp/ametista";
 import { ArrowRight, CheckCircle2, ShieldCheck } from "lucide-react";
+import { formatPriceBRL } from "@/lib/format";
 import { buildSimulationMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 
 export function SimulationForm() {
   const [name, setName] = useState("");
   const [interest, setInterest] = useState("Hatch ou Sedan até R$ 60 mil");
   const [hasTradeIn, setHasTradeIn] = useState<"Sim" | "Não">("Não");
-  const [downPayment, setDownPayment] = useState("");
+  const [downPaymentCents, setDownPaymentCents] = useState("");
+  const [downPaymentNumeric, setDownPaymentNumeric] = useState(0);
   const [submittedUrl, setSubmittedUrl] = useState<string | null>(null);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -29,7 +35,7 @@ export function SimulationForm() {
       name,
       interest,
       hasTradeIn,
-      downPayment,
+      downPayment: downPaymentNumeric > 0 ? formatPriceBRL(downPaymentNumeric) : "",
     });
     const url = buildWhatsAppUrl(message);
     setSubmittedUrl(url);
@@ -43,7 +49,7 @@ export function SimulationForm() {
       className="bg-zinc-950 py-16 text-white lg:py-20"
     >
       <Container className="grid gap-10 lg:grid-cols-2 lg:items-center">
-        <div>
+        <Box>
           <Badge tone="danger" appearance="soft">
             Pré-simulação sem compromisso
           </Badge>
@@ -60,29 +66,31 @@ export function SimulationForm() {
             com o que você procura.
           </Text>
 
-          <ul className="mt-6 space-y-3 text-sm text-zinc-200">
-            <li className="flex items-start gap-2.5">
+          <List className="mt-6 space-y-3 text-sm text-zinc-200">
+            <ListItem className="flex items-start gap-2.5">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-red-500" aria-hidden="true" />
-              <span>Atendimento humano direto com a loja em Franco da Rocha</span>
-            </li>
-            <li className="flex items-start gap-2.5">
+              <Text>Atendimento humano direto com a loja em Franco da Rocha</Text>
+            </ListItem>
+            <ListItem className="flex items-start gap-2.5">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-red-500" aria-hidden="true" />
-              <span>Simulação de financiamento com ou sem veículo usado na troca</span>
-            </li>
-            <li className="flex items-start gap-2.5">
+              <Text>Simulação de financiamento com ou sem veículo usado na troca</Text>
+            </ListItem>
+            <ListItem className="flex items-start gap-2.5">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-red-500" aria-hidden="true" />
-              <span>Privacidade garantida: nenhum dado fica salvo neste site (LGPD)</span>
-            </li>
-          </ul>
-        </div>
+              <Text>Privacidade garantida: nenhum dado fica salvo neste site (LGPD)</Text>
+            </ListItem>
+          </List>
+        </Box>
 
         <Card variant="elevated" className="border-zinc-200 bg-white p-6 text-zinc-950 sm:p-8">
-          <div className="mb-5 border-b border-zinc-100 pb-4">
-            <p className="text-base font-bold text-zinc-950">Receba opções direto no WhatsApp</p>
-            <p className="mt-0.5 text-xs text-zinc-500">
+          <Box className="mb-5 border-b border-zinc-100 pb-4">
+            <Text className="text-base font-bold text-zinc-950">
+              Receba opções direto no WhatsApp
+            </Text>
+            <Text className="mt-0.5 text-xs text-zinc-500">
               Preencha os 4 campos abaixo para iniciar seu atendimento personalizado.
-            </p>
-          </div>
+            </Text>
+          </Box>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <Input
@@ -102,12 +110,10 @@ export function SimulationForm() {
               onChange={(event) => setInterest(event.target.value)}
             />
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <span className="block text-sm font-medium text-zinc-800">
-                  Tem carro na troca?
-                </span>
-                <div className="mt-1.5 grid grid-cols-2 gap-2">
+            <Box className="grid gap-4 sm:grid-cols-2">
+              <Box>
+                <Text className="text-sm font-medium text-zinc-800">Tem carro na troca?</Text>
+                <Box className="mt-1.5 grid grid-cols-2 gap-2">
                   {(["Não", "Sim"] as const).map((option) => (
                     <Button
                       key={option}
@@ -119,19 +125,21 @@ export function SimulationForm() {
                       {option}
                     </Button>
                   ))}
-                </div>
-              </div>
+                </Box>
+              </Box>
 
-              <Input
+              <CurrencyInput
                 label="Entrada aproximada"
-                type="text"
-                value={downPayment}
-                onChange={(event) => setDownPayment(event.target.value)}
-                placeholder="Ex.: R$ 15.000 ou A definir"
+                locale="pt-BR"
+                currency="BRL"
+                value={downPaymentCents}
+                onValueChange={(_masked, raw) => setDownPaymentCents(raw)}
+                onNumericChange={(val) => setDownPaymentNumeric(Math.max(0, val))}
+                placeholder="R$ 0,00"
               />
-            </div>
+            </Box>
 
-            <div className="pt-2">
+            <Box className="pt-2">
               <Button
                 type="submit"
                 variant="primary"
@@ -141,7 +149,7 @@ export function SimulationForm() {
               >
                 Quero simular pelo WhatsApp
               </Button>
-            </div>
+            </Box>
 
             {submittedUrl && (
               <Text className="text-center text-xs text-emerald-700">
