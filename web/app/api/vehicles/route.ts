@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordAuditLog } from "@/lib/audit";
 import { getServerSession } from "@/lib/auth";
 import { createVehicle, listVehicles } from "@/lib/inventory";
 import { validateCreateVehicleInput } from "@/lib/validation";
@@ -35,6 +36,17 @@ export async function POST(request: Request) {
     }
 
     const created = createVehicle(validation.data);
+    recordAuditLog({
+      action: "vehicle.created",
+      actorEmail: session.email,
+      actorName: session.name,
+      actorRole: session.role,
+      entityType: "vehicle",
+      entityId: created.id,
+      entityLabel: `${created.brand} ${created.model} (${created.year})`,
+      summary: `Veículo cadastrado por ${session.name}`,
+    });
+
     return NextResponse.json({ vehicle: created }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "Erro ao cadastrar veículo." }, { status: 400 });

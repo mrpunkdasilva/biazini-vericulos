@@ -1,5 +1,7 @@
 import type {
   CreateVehicleInput,
+  LeadSource,
+  LeadStatus,
   UpdateVehicleInput,
   UserRole,
   VehicleCategory,
@@ -203,6 +205,31 @@ export function validateUpdateVehicleInput(
     }
     data.status = input.status as VehicleStatus;
   }
+  if (input.reservation !== undefined && input.reservation !== null) {
+    if (typeof input.reservation !== "object") {
+      return { ok: false, error: "Dados de reserva inválidos." };
+    }
+    const res = input.reservation as Record<string, unknown>;
+    const customerLabel =
+      res.customerLabel === undefined ? "" : asTrimmedString(res.customerLabel, 60);
+    const notes = res.notes === undefined ? "" : asTrimmedString(res.notes, 240);
+    const expiresAt =
+      res.expiresAt === undefined ? "" : asTrimmedString(res.expiresAt, 40);
+
+    if (customerLabel === null || notes === null || expiresAt === null) {
+      return { ok: false, error: "Observações da reserva inválidas." };
+    }
+
+    data.reservation = {
+      sellerEmail: typeof res.sellerEmail === "string" ? res.sellerEmail : "",
+      sellerName: typeof res.sellerName === "string" ? res.sellerName : "",
+      customerLabel: customerLabel || undefined,
+      notes: notes || undefined,
+      reservedAt:
+        typeof res.reservedAt === "string" ? res.reservedAt : new Date().toISOString(),
+      expiresAt: expiresAt || undefined,
+    };
+  }
   if (input.images !== undefined) {
     if (!Array.isArray(input.images) || !input.images.every((i) => typeof i === "string" && isSafeImageUrl(i))) {
       return { ok: false, error: "URLs de imagem devem usar http://, https:// ou caminho relativo /." };
@@ -369,6 +396,149 @@ export function validateUpdateUserInput(
 
   if (Object.keys(data).length === 0) {
     return { ok: false, error: "Nenhum campo informado para atualização." };
+  }
+
+  return { ok: true, data };
+}
+
+const ALLOWED_LEAD_SOURCES: readonly LeadSource[] = [
+  "simulacao_home",
+  "vitrine_veiculo",
+  "balcao",
+];
+
+const ALLOWED_LEAD_STATUSES: readonly LeadStatus[] = [
+  "novo",
+  "em_atendimento",
+  "proposta_enviada",
+  "fechado",
+  "perdido",
+];
+
+export function validateCreateLeadInput(
+  raw: unknown
+):
+  | {
+      ok: true;
+      data: {
+        firstName: string;
+        contactPhone?: string;
+        interest: string;
+        vehicleId?: string;
+        vehicleLabel?: string;
+        hasTradeIn: "Sim" | "Não";
+        downPaymentHint?: string;
+        source: LeadSource;
+      };
+    }
+  | { ok: false; error: string } {
+  if (!raw || typeof raw !== "object") {
+    return { ok: false, error: "Payload inválido." };
+  }
+
+  const input = raw as Record<string, unknown>;
+  const firstName = asTrimmedString(input.firstName, 60);
+  const interest = asTrimmedString(input.interest, 160);
+  const contactPhone =
+    input.contactPhone === undefined ? "" : asTrimmedString(input.contactPhone, 30);
+  const vehicleId =
+    input.vehicleId === undefined ? "" : asTrimmedString(input.vehicleId, 40);
+  const vehicleLabel =
+    input.vehicleLabel === undefined ? "" : asTrimmedString(input.vehicleLabel, 100);
+  const downPaymentHint =
+    input.downPaymentHint === undefined
+      ? ""
+      : asTrimmedString(input.downPaymentHint, 60);
+  const source = (input.source ?? "simulacao_home") as LeadSource;
+  const hasTradeIn = input.hasTradeIn === "Sim" ? "Sim" : "Não";
+
+  if (!firstName || firstName.length < 2) {
+    return { ok: false, error: "Informe pelo menos o primeiro nome." };
+  }
+  if (!interest || interest.length < 2) {
+    return { ok: false, error: "Informe o interesse ou veículo desejado." };
+  }
+  if (
+    contactPhone === null ||
+    vehicleId === null ||
+    vehicleLabel === null ||
+    downPaymentHint === null
+  ) {
+    return { ok: false, error: "Dados de contato ou interesse inválidos." };
+  }
+  if (!ALLOWED_LEAD_SOURCES.includes(source)) {
+    return { ok: false, error: "Origem do atendimento inválida." };
+  }
+
+  return {
+    ok: true,
+    data: {
+      firstName,
+      contactPhone: contactPhone || undefined,
+      interest,
+      vehicleId: vehicleId || undefined,
+      vehicleLabel: vehicleLabel || undefined,
+      hasTradeIn,
+      downPaymentHint: downPaymentHint || undefined,
+      source,
+    },
+  };
+}
+
+export function validateUpdateLeadInput(
+  raw: unknown
+):
+  | {
+      ok: true;
+      data: {
+        status?: LeadStatus;
+        assignedSellerEmail?: string | null;
+        sellerNotes?: string;
+      };
+    }
+  | { ok: false; error: string } {
+  if (!raw || typeof raw !== "object") {
+    return { ok: false, error: "Payload inválido." };
+  }
+
+  const input = raw as Record<string, unknown>;
+  const data: {
+    status?: LeadStatus;
+    assignedSellerEmail?: string | null;
+    sellerNotes?: string;
+  } = {};
+
+  if (input.status !== undefined) {
+    if (!ALLOWED_LEAD_STATUSES.includes(input.status as LeadStatus)) {
+      return { ok: false, error: "Status de atendimento inválido." };
+    }
+    data.status = input.status as LeadStatus;
+  }
+
+  if (input.assignedSellerEmail !== undefined) {
+    if (input.assignedSellerEmail === null || input.assignedSellerEmail === "") {
+      data.assignedSellerEmail = null;
+    } else if (typeof input.assignedSellerEmail === "string") {
+      const normalized = input.assignedSellerEmail.trim().toLowerCase();
+      if (!EMAIL_PATTERN.test(normalized)) {
+        return { ok: false, error: "E-mail do vendedor inválido." };
+      }
+      data.assignedSellerEmail = normalized;
+    } else {
+      return { ok: false, error: "E-mail do vendedor inválido." };
+    }
+  }
+
+  if (input.sellerNotes !== undefined) {
+    const notes = asTrimmedString(input.sellerNotes, 500);
+    if (notes === null) {
+      return { ok: false, error: "Observações inválidas." };
+    }
+    data.sellerNotes = notes;
+  }
+
+  if (Object.keys(data).length === 0) {
+    return { ok: false, error: "Nenhuma alteração informada." };
   }
 
   return { ok: true, data };

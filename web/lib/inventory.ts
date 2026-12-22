@@ -109,6 +109,12 @@ export function updateVehicle(id: string, patch: UpdateVehicleInput): Vehicle | 
   if (index === -1) return null;
 
   const current = all[index];
+  const nextStatus = patch.status ?? current.status;
+  const nextReservation =
+    nextStatus === "reservado"
+      ? patch.reservation ?? current.reservation
+      : undefined;
+
   const updated: Vehicle = {
     ...current,
     brand: patch.brand !== undefined ? patch.brand.trim() : current.brand,
@@ -121,7 +127,8 @@ export function updateVehicle(id: string, patch: UpdateVehicleInput): Vehicle | 
     category: patch.category ?? current.category,
     transmission: patch.transmission ?? current.transmission,
     fuel: patch.fuel ?? current.fuel,
-    status: patch.status ?? current.status,
+    status: nextStatus,
+    reservation: nextReservation,
     highlight: patch.highlight !== undefined ? patch.highlight : current.highlight,
     description: patch.description !== undefined ? patch.description : current.description,
     features: patch.features !== undefined ? patch.features : current.features,

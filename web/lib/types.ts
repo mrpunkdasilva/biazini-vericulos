@@ -23,6 +23,15 @@ export interface AppUser {
 
 export type PublicUser = Omit<AppUser, "passwordHash">;
 
+export interface VehicleReservation {
+  sellerEmail: string;
+  sellerName: string;
+  customerLabel?: string;
+  notes?: string;
+  reservedAt: string;
+  expiresAt?: string;
+}
+
 export interface Vehicle {
   id: string;
   slug: string;
@@ -37,6 +46,7 @@ export interface Vehicle {
   price: number;
   category: VehicleCategory;
   status: VehicleStatus;
+  reservation?: VehicleReservation;
   highlight?: string;
   description?: string;
   features: string[];
@@ -64,4 +74,53 @@ export interface CreateVehicleInput {
 
 export interface UpdateVehicleInput extends Partial<CreateVehicleInput> {
   status?: VehicleStatus;
+  reservation?: VehicleReservation;
+}
+
+export type AuditAction =
+  | "vehicle.created"
+  | "vehicle.updated"
+  | "vehicle.status_changed"
+  | "vehicle.deleted"
+  | "lead.created"
+  | "lead.updated";
+
+export interface AuditLogEntry {
+  id: string;
+  action: AuditAction;
+  actorEmail: string;
+  actorName: string;
+  actorRole: UserRole;
+  entityType: "vehicle" | "lead";
+  entityId: string;
+  entityLabel: string;
+  summary: string;
+  createdAt: string;
+}
+
+export type LeadStatus =
+  | "novo"
+  | "em_atendimento"
+  | "proposta_enviada"
+  | "fechado"
+  | "perdido";
+
+export type LeadSource = "simulacao_home" | "vitrine_veiculo" | "balcao";
+
+export interface LeadItem {
+  id: string;
+  firstName: string;
+  contactPhone?: string;
+  interest: string;
+  vehicleId?: string;
+  vehicleLabel?: string;
+  hasTradeIn: "Sim" | "Não";
+  downPaymentHint?: string;
+  source: LeadSource;
+  status: LeadStatus;
+  assignedSellerEmail?: string;
+  assignedSellerName?: string;
+  sellerNotes?: string;
+  createdAt: string;
+  updatedAt: string;
 }

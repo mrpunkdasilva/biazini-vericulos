@@ -6,3 +6,5 @@ tsconfig.tsbuildinfo
 data/inventory.json
 data/sessions.json
 data/users.json
+data/leads.json
+data/audit.json
