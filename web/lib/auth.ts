@@ -1,8 +1,27 @@
 import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import { cookies } from "next/headers";
 
 export const SESSION_COOKIE_NAME = "biazini_admin_session";
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
+const SESSIONS_FILE_PATH = path.join(process.cwd(), "data", "sessions.json");
+
+interface StoredSession {
+  idHash: string;
+  email: string;
+  createdAt: number;
+  expiresAt: number;
+  lastSeenAt: number;
+  userAgent?: string;
+}
+
+export interface AdminSession {
+  email: string;
+  expiresAt: number;
+}
+
+let memorySessions: StoredSession[] | null = null;
 
 function isProduction(): boolean {
   return process.env.NODE_ENV === "production";
@@ -35,10 +54,55 @@ export function getAdminCredentials(): { email: string; password: string } {
   };
 }
 
+function sha256Hex(value: string): string {
+  return crypto.createHash("sha256").update(value).digest("hex");
+}
+
 function timingSafeEqualString(a: string, b: string): boolean {
   const hashA = crypto.createHash("sha256").update(a).digest();
   const hashB = crypto.createHash("sha256").update(b).digest();
   return crypto.timingSafeEqual(hashA, hashB);
+}
+
+function readSessions(): StoredSession[] {
+  const now = Date.now();
+  if (memorySessions) {
+    return memorySessions.filter((s) => s.expiresAt > now);
+  }
+
+  try {
+    if (fs.existsSync(SESSIONS_FILE_PATH)) {
+      const raw = fs.readFileSync(SESSIONS_FILE_PATH, "utf-8");
+      const parsed = JSON.parse(raw) as StoredSession[];
+      const active = parsed.filter((s) => s.expiresAt > now);
+      memorySessions = active;
+      return active;
+    }
+  } catch {
+    // Fallback to in-memory sessions in read-only environments
+  }
+
+  memorySessions = [];
+  return [];
+}
+
+function writeSessions(sessions: StoredSession[]): void {
+  const now = Date.now();
+  const active = sessions.filter((s) => s.expiresAt > now);
+  memorySessions = active;
+  try {
+    fs.mkdirSync(path.dirname(SESSIONS_FILE_PATH), { recursive: true });
+    fs.writeFileSync(SESSIONS_FILE_PATH, JSON.stringify(active, null, 2), {
+      encoding: "utf-8",
+      mode: 0o600,
+    });
+  } catch {
+    // Keep in-memory store active if filesystem is read-only
+  }
+}
+
+export function resetSessionsForTests(): void {
+  memorySessions = null;
 }
 
 /**
@@ -65,17 +129,11 @@ function signPayload(payloadBase64: string): string {
     .digest("base64url");
 }
 
-export function createSessionToken(email: string): string {
-  const payload = {
-    email,
-    exp: Date.now() + SESSION_TTL_MS,
-  };
-  const payloadBase64 = Buffer.from(JSON.stringify(payload)).toString("base64url");
-  const signature = signPayload(payloadBase64);
-  return `${payloadBase64}.${signature}`;
-}
-
-export function verifySessionToken(token: string | undefined): { email: string } | null {
+function parseAndVerifyToken(token: string | undefined): {
+  jti: string;
+  email: string;
+  exp: number;
+} | null {
   if (!token) return null;
   const parts = token.split(".");
   if (parts.length !== 2) return null;
@@ -94,19 +152,90 @@ export function verifySessionToken(token: string | undefined): { email: string }
 
   try {
     const parsed = JSON.parse(Buffer.from(payloadBase64, "base64url").toString("utf-8")) as {
+      jti?: string;
       email?: string;
       exp?: number;
     };
-    if (!parsed.email || !parsed.exp || parsed.exp < Date.now()) {
+    if (!parsed.jti || !parsed.email || !parsed.exp || parsed.exp < Date.now()) {
       return null;
     }
-    return { email: parsed.email };
+    return { jti: parsed.jti, email: parsed.email, exp: parsed.exp };
   } catch {
     return null;
   }
 }
 
-export async function getServerAdminSession(): Promise<{ email: string } | null> {
+/**
+ * Creates a signed session token and stores only the SHA-256 hash of its ID server-side.
+ */
+export function createSessionToken(email: string, userAgent?: string): string {
+  const now = Date.now();
+  const jti = crypto.randomBytes(32).toString("hex");
+  const expiresAt = now + SESSION_TTL_MS;
+
+  const sessions = readSessions();
+  sessions.push({
+    idHash: sha256Hex(jti),
+    email,
+    createdAt: now,
+    expiresAt,
+    lastSeenAt: now,
+    userAgent: userAgent ? userAgent.slice(0, 120) : undefined,
+  });
+  writeSessions(sessions);
+
+  const payloadBase64 = Buffer.from(JSON.stringify({ jti, email, exp: expiresAt })).toString(
+    "base64url"
+  );
+  const signature = signPayload(payloadBase64);
+  return `${payloadBase64}.${signature}`;
+}
+
+/**
+ * Verifies both HMAC signature/expiry and active server-side session state.
+ */
+export function verifySessionToken(token: string | undefined): AdminSession | null {
+  const parsed = parseAndVerifyToken(token);
+  if (!parsed) return null;
+
+  const idHash = sha256Hex(parsed.jti);
+  const sessions = readSessions();
+  const match = sessions.find((s) => s.idHash === idHash && s.email === parsed.email);
+  if (!match) {
+    return null;
+  }
+
+  return { email: parsed.email, expiresAt: match.expiresAt };
+}
+
+/**
+ * Revokes a single session on the server by removing its hash.
+ */
+export function revokeSessionToken(token: string | undefined): boolean {
+  const parsed = parseAndVerifyToken(token);
+  if (!parsed) return false;
+
+  const idHash = sha256Hex(parsed.jti);
+  const sessions = readSessions();
+  const filtered = sessions.filter((s) => s.idHash !== idHash);
+  if (filtered.length === sessions.length) return false;
+  writeSessions(filtered);
+  return true;
+}
+
+/**
+ * Revokes all active sessions belonging to an admin email.
+ */
+export function revokeAllSessionsForEmail(email: string): number {
+  const target = email.trim().toLowerCase();
+  const sessions = readSessions();
+  const filtered = sessions.filter((s) => s.email.toLowerCase() !== target);
+  const removedCount = sessions.length - filtered.length;
+  writeSessions(filtered);
+  return removedCount;
+}
+
+export async function getServerAdminSession(): Promise<AdminSession | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   return verifySessionToken(token);

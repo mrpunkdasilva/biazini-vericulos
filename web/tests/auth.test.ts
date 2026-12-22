@@ -1,16 +1,58 @@
-import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   createSessionToken,
+  resetSessionsForTests,
+  revokeAllSessionsForEmail,
+  revokeSessionToken,
   verifyAdminCredentials,
   verifySessionToken,
 } from "@/lib/auth";
 import { checkLoginRateLimit, resetLoginRateLimit } from "@/lib/rate-limit";
 
-describe("admin session tokens and credentials", () => {
-  it("signs and verifies a valid admin token", () => {
-    const token = createSessionToken("admin@biaziniveiculos.com.br");
+const SESSIONS_FILE = path.join(process.cwd(), "data", "sessions.json");
+
+describe("admin session tokens and server-side store", () => {
+  beforeEach(() => {
+    resetSessionsForTests();
+    if (fs.existsSync(SESSIONS_FILE)) {
+      fs.unlinkSync(SESSIONS_FILE);
+    }
+  });
+
+  afterEach(() => {
+    resetSessionsForTests();
+    if (fs.existsSync(SESSIONS_FILE)) {
+      fs.unlinkSync(SESSIONS_FILE);
+    }
+  });
+
+  it("signs, persists (hashed), and verifies a valid admin token", () => {
+    const token = createSessionToken("admin@biaziniveiculos.com.br", "Vitest Agent");
     const session = verifySessionToken(token);
-    expect(session).toEqual({ email: "admin@biaziniveiculos.com.br" });
+    expect(session?.email).toBe("admin@biaziniveiculos.com.br");
+    expect(session?.expiresAt).toBeGreaterThan(Date.now());
+
+    // Ensure raw token is never stored in disk file
+    const rawFile = fs.readFileSync(SESSIONS_FILE, "utf-8");
+    expect(rawFile).not.toContain(token);
+    expect(rawFile).toContain("idHash");
+  });
+
+  it("revokes a single session server-side", () => {
+    const token = createSessionToken("admin@biaziniveiculos.com.br");
+    expect(verifySessionToken(token)).not.toBeNull();
+    expect(revokeSessionToken(token)).toBe(true);
+    expect(verifySessionToken(token)).toBeNull();
+  });
+
+  it("revokes all sessions for an email", () => {
+    const tokenA = createSessionToken("admin@biaziniveiculos.com.br");
+    const tokenB = createSessionToken("admin@biaziniveiculos.com.br");
+    expect(revokeAllSessionsForEmail("admin@biaziniveiculos.com.br")).toBe(2);
+    expect(verifySessionToken(tokenA)).toBeNull();
+    expect(verifySessionToken(tokenB)).toBeNull();
   });
 
   it("rejects tampered tokens", () => {

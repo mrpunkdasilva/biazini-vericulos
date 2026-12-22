@@ -46,7 +46,8 @@ export async function POST(request: Request) {
     }
 
     resetLoginRateLimit(rateKey);
-    const token = createSessionToken(verified.email);
+    const userAgent = request.headers.get("user-agent") ?? undefined;
+    const token = createSessionToken(verified.email, userAgent);
     const response = NextResponse.json({ ok: true, email: verified.email });
     response.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,

@@ -184,6 +184,12 @@ export function AdminDashboard({
     router.refresh();
   }
 
+  async function handleRevokeAllSessions() {
+    await fetch("/api/auth/session", { method: "DELETE" });
+    router.push("/admin/login");
+    router.refresh();
+  }
+
   function renderVehicleRow(vehicle: Vehicle) {
     return (
       <Box
@@ -361,6 +367,16 @@ export function AdminDashboard({
             onClick={handleLogout}
           >
             Sair do painel
+          </Button>
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            fullWidth
+            onClick={handleRevokeAllSessions}
+            className="text-zinc-400 hover:text-red-400"
+          >
+            Encerrar todas as sessões
           </Button>
         </Box>
       </Aside>
