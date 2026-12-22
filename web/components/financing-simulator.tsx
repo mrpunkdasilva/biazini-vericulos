@@ -253,9 +253,10 @@ export function FinancingSimulator({ vehicle }: { vehicle: Vehicle }) {
                   variant="primary"
                   size="lg"
                   fullWidth
-                  startIcon={<WhatsAppIcon className="h-4 w-4" aria-hidden="true" />}
+                  className="justify-center whitespace-nowrap text-center"
+                  startIcon={<WhatsAppIcon className="h-4 w-4 shrink-0" aria-hidden="true" />}
                 >
-                  Enviar simulação para o WhatsApp
+                  Enviar para o WhatsApp
                 </Button>
 
                 {submittedUrl && (
@@ -268,10 +269,15 @@ export function FinancingSimulator({ vehicle }: { vehicle: Vehicle }) {
                   </Text>
                 )}
 
-                <Text className="flex items-center justify-center gap-1.5 text-center text-[11px] text-zinc-500">
-                  <ShieldCheckIcon className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
-                  Privacidade garantida: não coletamos CPF nem salvamos dados neste site (LGPD).
-                </Text>
+                <Box className="flex items-start justify-center gap-2 text-left text-[11px] leading-relaxed text-zinc-500">
+                  <ShieldCheckIcon
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600"
+                    aria-hidden="true"
+                  />
+                  <Text className="text-[11px] leading-relaxed text-zinc-500">
+                    Privacidade garantida: não coletamos CPF nem salvamos dados neste site (LGPD).
+                  </Text>
+                </Box>
               </form>
             </Card>
           </Box>
