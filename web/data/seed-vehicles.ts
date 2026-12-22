@@ -19,7 +19,7 @@ export const SEED_VEHICLES: Vehicle[] = [
     description:
       "Hatch completo, econômico para o dia a dia e com excelente aceitação de financiamento.",
     features: ["Ar-condicionado", "Direção elétrica", "Vidros elétricos", "Airbag duplo", "ABS"],
-    images: [],
+    images: ["/vehicles/hyundai-hb20-2021.jpg"],
     createdAt: "2026-12-21T12:00:00.000Z",
     updatedAt: "2026-12-21T12:00:00.000Z",
   },
@@ -41,7 +41,7 @@ export const SEED_VEHICLES: Vehicle[] = [
     description:
       "Sedan espaçoso, ótimo desempenho 1.5 e conforto para família ou trabalho.",
     features: ["Ar-condicionado", "Central multimídia", "Sensor de ré", "Direção elétrica"],
-    images: [],
+    images: ["/vehicles/ford-ka-sedan-2020.jpg"],
     createdAt: "2026-12-21T12:00:00.000Z",
     updatedAt: "2026-12-21T12:00:00.000Z",
   },
@@ -63,7 +63,7 @@ export const SEED_VEHICLES: Vehicle[] = [
     description:
       "Seminovo muito conservado, baixa quilometragem e pronto para transferência.",
     features: ["Multimídia Uconnect", "Volante multifuncional", "Ar-condicionado", "Direção elétrica"],
-    images: [],
+    images: ["/vehicles/fiat-argo-2022.jpg"],
     createdAt: "2026-12-21T12:00:00.000Z",
     updatedAt: "2026-12-21T12:00:00.000Z",
   },
@@ -85,7 +85,7 @@ export const SEED_VEHICLES: Vehicle[] = [
     description:
       "SUV robusto com câmbio automático CVT, posição de dirigir elevada e ótimo porta-malas.",
     features: ["Câmbio CVT", "Câmera de ré", "Piloto automático", "Rodas de liga leve"],
-    images: [],
+    images: ["/vehicles/renault-duster-2022.jpg"],
     createdAt: "2026-12-21T12:00:00.000Z",
     updatedAt: "2026-12-21T12:00:00.000Z",
   },
@@ -107,7 +107,7 @@ export const SEED_VEHICLES: Vehicle[] = [
     description:
       "Picape líder de mercado, caçamba ampla e mecânica confiável.",
     features: ["Capota marítima", "Protetor de caçamba", "Ar-condicionado", "Direção elétrica"],
-    images: [],
+    images: ["/vehicles/fiat-strada-2022.jpg"],
     createdAt: "2026-12-21T12:00:00.000Z",
     updatedAt: "2026-12-21T12:00:00.000Z",
   },
@@ -129,7 +129,7 @@ export const SEED_VEHICLES: Vehicle[] = [
     description:
       "Sedan automático completo com amplo porta-malas de 525 litros.",
     features: ["Câmbio automático 6 marchas", "Ar digital", "Chave presencial", "Controle de estabilidade"],
-    images: [],
+    images: ["/vehicles/fiat-cronos-2022.jpg"],
     createdAt: "2026-12-21T12:00:00.000Z",
     updatedAt: "2026-12-21T12:00:00.000Z",
   },
