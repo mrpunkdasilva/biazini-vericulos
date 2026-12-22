@@ -33,11 +33,15 @@ export function AdminLoginForm() {
     setError(null);
     setLoading(true);
 
+    const formData = new FormData(event.currentTarget);
+    const submittedEmail = String(formData.get("email") ?? email).trim();
+    const submittedPassword = String(formData.get("password") ?? password);
+
     try {
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: submittedEmail, password: submittedPassword }),
       });
 
       if (!response.ok) {
@@ -134,7 +138,9 @@ export function AdminLoginForm() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <Input
                 label="E-mail"
+                name="email"
                 type="email"
+                autoComplete="username"
                 required
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
@@ -143,7 +149,9 @@ export function AdminLoginForm() {
 
               <Input
                 label="Senha"
+                name="password"
                 type="password"
+                autoComplete="current-password"
                 required
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
