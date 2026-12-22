@@ -13,6 +13,8 @@ import {
   Card,
   CarIcon,
   CheckCircleIcon,
+  CheckIcon,
+  ColumnsIcon,
   CopyIcon,
   CurrencyInput,
   DataTable,
@@ -23,6 +25,7 @@ import {
   Drawer,
   ExternalLinkIcon,
   Heading,
+  InboxIcon,
   Input,
   KpiGrid,
   type KpiItem,
@@ -42,6 +45,9 @@ import {
   useToast,
 } from "@opalacorp/ametista";
 import { BrandBadge } from "@/components/brand-badge";
+import { LeadsQueuePanel } from "@/components/leads-queue-panel";
+import { VehicleCompareDrawer } from "@/components/vehicle-compare-drawer";
+import { VehicleGallery } from "@/components/vehicle-gallery";
 import { VehicleStatusControl } from "@/components/vehicle-status-control";
 import {
   calculateFinancingEstimate,
@@ -51,13 +57,14 @@ import {
 import { formatKm, formatPriceBRL } from "@/lib/format";
 import type { UserSession } from "@/lib/auth";
 import type {
+  LeadItem,
   PriceRangeKey,
   Vehicle,
   VehicleCategory,
   VehicleStatus,
 } from "@/lib/types";
 
-type SellerSection = "vitrine" | "reservados" | "calculadora";
+type SellerSection = "vitrine" | "reservados" | "leads" | "calculadora";
 type CatalogViewMode = "cards" | "tabela";
 
 const STATUS_LABELS: Record<VehicleStatus, string> = {
@@ -128,9 +135,11 @@ function buildCounterProposalText(params: {
 
 export function SellerDashboard({
   initialVehicles,
+  initialLeads,
   session,
 }: {
   initialVehicles: Vehicle[];
+  initialLeads: LeadItem[];
   session: UserSession;
 }) {
   const router = useRouter();
@@ -142,6 +151,9 @@ export function SellerDashboard({
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   const [vehicles, setVehicles] = useState<Vehicle[]>(initialVehicles);
+  const [leads, setLeads] = useState<LeadItem[]>(initialLeads);
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [compareOpen, setCompareOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>("todos");
   const [categoryFilter, setCategoryFilter] = useState<string>("Todas");
   const [priceFilter, setPriceFilter] = useState<PriceRangeKey>("all");
@@ -154,6 +166,10 @@ export function SellerDashboard({
   const [calcVehicleId, setCalcVehicleId] = useState<string>(
     initialVehicles[0]?.id ?? ""
   );
+
+  // Reservation attribution details inside Drawer
+  const [reserveCustomerLabel, setReserveCustomerLabel] = useState("");
+  const [reserveNotes, setReserveNotes] = useState("");
 
   // Interactive counter financing + trade-in state
   const [customerName, setCustomerName] = useState("");
@@ -307,7 +323,35 @@ export function SellerDashboard({
     setTradeInNumeric(0);
     setTradeInCents("");
     setSelectedTerm(48);
+    setReserveCustomerLabel(vehicle.reservation?.customerLabel ?? "");
+    setReserveNotes(vehicle.reservation?.notes ?? "");
   }
+
+  function toggleCompare(id: string) {
+    setCompareIds((prev) => {
+      if (prev.includes(id)) {
+        return prev.filter((item) => item !== id);
+      }
+      if (prev.length >= 3) {
+        toast({ message: "Você pode comparar até 3 veículos por vez." });
+        return prev;
+      }
+      return [...prev, id];
+    });
+  }
+
+  const comparedVehicles = useMemo(
+    () =>
+      compareIds
+        .map((id) => vehicles.find((v) => v.id === id))
+        .filter((v): v is Vehicle => Boolean(v)),
+    [compareIds, vehicles]
+  );
+
+  const openLeadsCount = useMemo(
+    () => leads.filter((l) => l.status === "novo" || l.status === "em_atendimento").length,
+    [leads]
+  );
 
   function openNegotiation(vehicle: Vehicle) {
     initializeSimulatorForVehicle(vehicle);
@@ -331,13 +375,33 @@ export function SellerDashboard({
     setCashDownCents(amount > 0 ? String(amount * 100) : "");
   }
 
-  async function handleStatusChange(id: string, nextStatus: VehicleStatus) {
+  async function handleStatusChange(
+    id: string,
+    nextStatus: VehicleStatus,
+    customReservation?: { customerLabel?: string; notes?: string }
+  ) {
     setBusyId(id);
     try {
+      const bodyPayload: Record<string, unknown> = { status: nextStatus };
+      if (nextStatus === "reservado") {
+        const label =
+          customReservation?.customerLabel !== undefined
+            ? customReservation.customerLabel
+            : reserveCustomerLabel || customerName;
+        const notes =
+          customReservation?.notes !== undefined
+            ? customReservation.notes
+            : reserveNotes;
+        bodyPayload.reservation = {
+          customerLabel: label.trim() || undefined,
+          notes: notes.trim() || undefined,
+        };
+      }
+
       const response = await fetch(`/api/vehicles/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: nextStatus }),
+        body: JSON.stringify(bodyPayload),
       });
       const payload = (await response.json()) as {
         vehicle?: Vehicle;
@@ -747,6 +811,17 @@ export function SellerDashboard({
           </Box>
 
           <Box className="flex items-center gap-2">
+            {comparedVehicles.length > 0 && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                startIcon={<ColumnsIcon className="h-4 w-4" aria-hidden="true" />}
+                onClick={() => setCompareOpen(true)}
+              >
+                Comparar ({comparedVehicles.length}/3)
+              </Button>
+            )}
             <Button
               type="button"
               variant="secondary"
@@ -806,6 +881,20 @@ export function SellerDashboard({
                   onClick: () => setSection("reservados"),
                 },
                 {
+                  id: "leads",
+                  label: "Fila de atendimentos",
+                  icon: <InboxIcon className="h-4 w-4" aria-hidden="true" />,
+                  badge: (
+                    <Badge
+                      tone={openLeadsCount > 0 ? "danger" : "neutral"}
+                      appearance="soft"
+                    >
+                      {openLeadsCount}
+                    </Badge>
+                  ),
+                  onClick: () => setSection("leads"),
+                },
+                {
                   id: "calculadora",
                   label: "Calculadora de proposta",
                   icon: <CalculatorIcon className="h-4 w-4" aria-hidden="true" />,
@@ -860,7 +949,15 @@ export function SellerDashboard({
       }
     >
       <Box className="space-y-6">
-        {section !== "calculadora" ? (
+        {section === "leads" ? (
+          <LeadsQueuePanel
+            role="vendedor"
+            sessionEmail={session.email}
+            leads={leads}
+            onLeadsChange={setLeads}
+            vehicles={activeVehicles}
+          />
+        ) : section !== "calculadora" ? (
           <>
             <PageHeader
               eyebrow="Visão do vendedor · /vendedor"
@@ -1098,12 +1195,12 @@ export function SellerDashboard({
                             )}
                           </Box>
 
-                          <Box className="flex items-center gap-2 border-t border-zinc-100 pt-3">
+                          <Box className="flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-3">
                             <Button
                               type="button"
                               variant="primary"
                               size="sm"
-                              className="flex-1"
+                              className="flex-1 whitespace-nowrap"
                               startIcon={<CalculatorIcon className="h-3.5 w-3.5" aria-hidden="true" />}
                               onClick={() => openNegotiation(vehicle)}
                             >
@@ -1130,6 +1227,23 @@ export function SellerDashboard({
                                 Liberar
                               </Button>
                             )}
+                            <Button
+                              type="button"
+                              variant={compareIds.includes(vehicle.id) ? "primary" : "tertiary"}
+                              size="sm"
+                              aria-label={
+                                compareIds.includes(vehicle.id)
+                                  ? "Remover da comparação"
+                                  : "Adicionar à comparação"
+                              }
+                              onClick={() => toggleCompare(vehicle.id)}
+                            >
+                              {compareIds.includes(vehicle.id) ? (
+                                <CheckIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                              ) : (
+                                <ColumnsIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                              )}
+                            </Button>
                           </Box>
                         </Box>
                       </Card>
@@ -1335,19 +1449,13 @@ export function SellerDashboard({
       >
         {inspectedVehicle && (
           <Box className="space-y-5">
-            <Box className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-zinc-200 bg-zinc-950">
-              {inspectedVehicle.images[0] ? (
-                <img
-                  src={inspectedVehicle.images[0]}
-                  alt={`${inspectedVehicle.brand} ${inspectedVehicle.model}`}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <Box className="flex h-full w-full items-center justify-center">
-                  <BrandBadge brand={inspectedVehicle.brand} size="md" />
-                </Box>
-              )}
-            </Box>
+            <VehicleGallery
+              compact
+              images={inspectedVehicle.images}
+              brand={inspectedVehicle.brand}
+              model={inspectedVehicle.model}
+              year={inspectedVehicle.year}
+            />
 
             <Box className="flex items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50 p-4">
               <Box>
@@ -1371,6 +1479,63 @@ export function SellerDashboard({
                 handleStatusChange(inspectedVehicle.id, nextStatus)
               }
             />
+
+            {/* Reservation attribution & customer lock box */}
+            <Box className="space-y-3 rounded-xl border border-zinc-200 bg-white p-4">
+              <Box className="flex items-center justify-between gap-2">
+                <Text className="text-xs font-bold uppercase tracking-wider text-zinc-600">
+                  Controle de reserva no balcão
+                </Text>
+                {inspectedVehicle.reservation && (
+                  <Badge tone="warning" appearance="soft">
+                    Por {inspectedVehicle.reservation.sellerName}
+                  </Badge>
+                )}
+              </Box>
+
+              {inspectedVehicle.status === "reservado" && inspectedVehicle.reservation && (
+                <Text className="text-xs text-zinc-600">
+                  Reservado em{" "}
+                  {new Date(inspectedVehicle.reservation.reservedAt).toLocaleString("pt-BR")}
+                  {inspectedVehicle.reservation.customerLabel
+                    ? ` para ${inspectedVehicle.reservation.customerLabel}`
+                    : ""}
+                  .
+                </Text>
+              )}
+
+              <Box className="grid gap-2.5 sm:grid-cols-2">
+                <Input
+                  label="Cliente da reserva"
+                  value={reserveCustomerLabel}
+                  onChange={(e) => setReserveCustomerLabel(e.target.value)}
+                  placeholder="Ex.: Marcos Souza"
+                />
+                <Input
+                  label="Validade / sinal"
+                  value={reserveNotes}
+                  onChange={(e) => setReserveNotes(e.target.value)}
+                  placeholder="Ex.: Segura até sexta 18h"
+                />
+              </Box>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                fullWidth
+                disabled={busyId === inspectedVehicle.id}
+                onClick={() =>
+                  handleStatusChange(inspectedVehicle.id, "reservado", {
+                    customerLabel: reserveCustomerLabel,
+                    notes: reserveNotes,
+                  })
+                }
+              >
+                {inspectedVehicle.status === "reservado"
+                  ? "Atualizar dados da reserva"
+                  : "Reservar com estes dados"}
+              </Button>
+            </Box>
 
             {/* Full counter simulator */}
             {renderSimulatorBlock(inspectedVehicle)}
@@ -1431,6 +1596,18 @@ export function SellerDashboard({
           </Box>
         )}
       </Drawer>
+
+      <VehicleCompareDrawer
+        open={compareOpen}
+        onOpenChange={setCompareOpen}
+        vehicles={comparedVehicles}
+        onRemove={(id) => setCompareIds((prev) => prev.filter((item) => item !== id))}
+        onClear={() => {
+          setCompareIds([]);
+          setCompareOpen(false);
+        }}
+        onSelectVehicle={(vehicle) => openNegotiation(vehicle)}
+      />
     </AppShell>
   );
 }

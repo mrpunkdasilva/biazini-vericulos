@@ -33,12 +33,28 @@ export function SimulationForm() {
     event.preventDefault();
     if (!name.trim()) return;
 
+    const downPaymentText = downPaymentNumeric > 0 ? formatPriceBRL(downPaymentNumeric) : "";
     const message = buildSimulationMessage({
       name,
       interest,
       hasTradeIn,
-      downPayment: downPaymentNumeric > 0 ? formatPriceBRL(downPaymentNumeric) : "",
+      downPayment: downPaymentText,
     });
+
+    // Register non-sensitive intent in internal leads queue without delaying WhatsApp open
+    void fetch("/api/leads", {
+      method: "POST",
+      keepalive: true,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        firstName: name.trim(),
+        interest,
+        hasTradeIn,
+        downPaymentHint: downPaymentText || undefined,
+        source: "simulacao_home",
+      }),
+    }).catch(() => {});
+
     const url = buildWhatsAppUrl(message);
     setSubmittedUrl(url);
     window.open(url, "_blank", "noopener,noreferrer");
@@ -90,7 +106,7 @@ export function SimulationForm() {
                 aria-hidden="true"
               />
               <Text className="text-sm text-zinc-200">
-                Privacidade garantida: nenhum dado fica salvo neste site (LGPD)
+                Privacidade garantida (LGPD): não pedimos CPF e usamos estes dados apenas para retornar sua simulação
               </Text>
             </ListItem>
           </List>

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { SellerDashboard } from "@/components/seller-dashboard";
 import { getServerSession } from "@/lib/auth";
 import { listVehicles } from "@/lib/inventory";
+import { listLeads } from "@/lib/leads";
 
 export const dynamic = "force-dynamic";
 
@@ -18,5 +19,12 @@ export default async function SellerPage() {
   }
 
   const activeVehicles = listVehicles({ includeSold: false });
-  return <SellerDashboard initialVehicles={activeVehicles} session={session} />;
+  const leads = listLeads();
+  return (
+    <SellerDashboard
+      initialVehicles={activeVehicles}
+      initialLeads={leads}
+      session={session}
+    />
+  );
 }

@@ -26,6 +26,8 @@ import {
   ExternalLinkIcon,
   FileUpload,
   Heading,
+  HistoryIcon,
+  InboxIcon,
   Input,
   KeyRoundIcon,
   KpiGrid,
@@ -34,6 +36,7 @@ import {
   LogOutIcon,
   PageHeader,
   PlusIcon,
+  RefreshCwIcon,
   SearchIcon,
   SegmentedControl,
   Select,
@@ -50,12 +53,16 @@ import {
   useToast,
 } from "@opalacorp/ametista";
 import { BrandBadge } from "@/components/brand-badge";
+import { LeadsQueuePanel } from "@/components/leads-queue-panel";
+import { VehicleGallery } from "@/components/vehicle-gallery";
 import { VehicleStatusControl } from "@/components/vehicle-status-control";
 import type { UserSession } from "@/lib/auth";
 import { calculateFinancingEstimate } from "@/lib/financing";
 import { formatKm, formatPriceBRL } from "@/lib/format";
 import { isHttpImageUrl } from "@/lib/validation";
 import type {
+  AuditLogEntry,
+  LeadItem,
   PublicUser,
   UserRole,
   Vehicle,
@@ -65,7 +72,7 @@ import type {
   VehicleTransmission,
 } from "@/lib/types";
 
-type AdminSection = "overview" | "inventory" | "form" | "sellers";
+type AdminSection = "overview" | "inventory" | "form" | "leads" | "audit" | "sellers";
 
 const CATEGORIES: readonly VehicleCategory[] = ["Hatch", "Sedan", "SUV", "Utilitário"];
 
@@ -84,10 +91,14 @@ const STATUS_TONES: Record<VehicleStatus, "success" | "warning" | "neutral"> = {
 export function AdminDashboard({
   initialVehicles,
   initialUsers,
+  initialLeads,
+  initialAuditLogs,
   session,
 }: {
   initialVehicles: Vehicle[];
   initialUsers: PublicUser[];
+  initialLeads: LeadItem[];
+  initialAuditLogs: AuditLogEntry[];
   session: UserSession;
 }) {
   const router = useRouter();
@@ -98,6 +109,9 @@ export function AdminDashboard({
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [vehicles, setVehicles] = useState<Vehicle[]>(initialVehicles);
   const [users, setUsers] = useState<PublicUser[]>(initialUsers);
+  const [leads, setLeads] = useState<LeadItem[]>(initialLeads);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(initialAuditLogs);
+  const [refreshingAudit, setRefreshingAudit] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>("todos");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -746,6 +760,68 @@ export function AdminDashboard({
     () => users.filter((u) => u.role === "vendedor").length,
     [users]
   );
+  const openLeadsCount = useMemo(
+    () => leads.filter((l) => l.status === "novo" || l.status === "em_atendimento").length,
+    [leads]
+  );
+
+  async function refreshAuditLogs() {
+    setRefreshingAudit(true);
+    try {
+      const response = await fetch("/api/audit");
+      if (response.ok) {
+        const data = (await response.json()) as { logs: AuditLogEntry[] };
+        setAuditLogs(data.logs);
+      }
+    } finally {
+      setRefreshingAudit(false);
+    }
+  }
+
+  const auditColumns: DataTableColumn<AuditLogEntry>[] = useMemo(
+    () => [
+      {
+        key: "createdAt",
+        header: "Data / Hora",
+        sortable: true,
+        sortValue: (row) => row.createdAt,
+        cell: (row) => (
+          <Span className="text-xs text-zinc-600">
+            {new Date(row.createdAt).toLocaleString("pt-BR")}
+          </Span>
+        ),
+      },
+      {
+        key: "actor",
+        header: "Responsável",
+        sortable: true,
+        sortValue: (row) => row.actorName,
+        cell: (row) => (
+          <Box>
+            <Text className="text-xs font-bold text-zinc-950">{row.actorName}</Text>
+            <Text className="text-[11px] text-zinc-500">
+              {row.actorRole === "admin" ? "Admin" : "Vendedor"} · {row.actorEmail}
+            </Text>
+          </Box>
+        ),
+      },
+      {
+        key: "entityLabel",
+        header: "Item",
+        sortable: true,
+        sortValue: (row) => row.entityLabel,
+        cell: (row) => (
+          <Text className="text-xs font-semibold text-zinc-900">{row.entityLabel}</Text>
+        ),
+      },
+      {
+        key: "summary",
+        header: "Ação registrada",
+        cell: (row) => <Text className="text-xs text-zinc-700">{row.summary}</Text>,
+      },
+    ],
+    []
+  );
   const adminsCount = useMemo(
     () => users.filter((u) => u.role === "admin").length,
     [users]
@@ -1154,6 +1230,29 @@ export function AdminDashboard({
                   label: editingId ? "Editando veículo" : "Cadastrar veículo",
                   icon: <PlusIcon className="h-4 w-4" aria-hidden="true" />,
                   onClick: startCreate,
+                },
+                {
+                  id: "leads",
+                  label: "Fila de leads",
+                  icon: <InboxIcon className="h-4 w-4" aria-hidden="true" />,
+                  badge: (
+                    <Badge
+                      tone={openLeadsCount > 0 ? "danger" : "neutral"}
+                      appearance="soft"
+                    >
+                      {openLeadsCount}
+                    </Badge>
+                  ),
+                  onClick: () => setSection("leads"),
+                },
+                {
+                  id: "audit",
+                  label: "Auditoria & Logs",
+                  icon: <HistoryIcon className="h-4 w-4" aria-hidden="true" />,
+                  onClick: () => {
+                    setSection("audit");
+                    void refreshAuditLogs();
+                  },
                 },
               ],
             },
@@ -1886,6 +1985,54 @@ export function AdminDashboard({
             </Box>
           </>
         )}
+
+        {/* SECTION 5: LEADS QUEUE */}
+        {section === "leads" && (
+          <LeadsQueuePanel
+            role="admin"
+            sessionEmail={session.email}
+            leads={leads}
+            onLeadsChange={setLeads}
+            vehicles={vehicles}
+            sellers={users.filter((u) => u.active)}
+          />
+        )}
+
+        {/* SECTION 6: OPERATIONAL AUDIT TRAIL */}
+        {section === "audit" && (
+          <>
+            <PageHeader
+              eyebrow="Rastreabilidade & Governança"
+              title="Auditoria de alterações"
+              description="Histórico cronológico de cadastros, edições, mudanças de status, reservas e atendimentos registrados no sistema."
+              bordered
+              actions={
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={refreshingAudit}
+                  startIcon={<RefreshCwIcon className="h-4 w-4" aria-hidden="true" />}
+                  onClick={refreshAuditLogs}
+                >
+                  {refreshingAudit ? "Atualizando..." : "Atualizar logs"}
+                </Button>
+              }
+            />
+
+            <Card variant="outlined" className="border-zinc-200 bg-white p-6">
+              <DataTable
+                data={auditLogs}
+                columns={auditColumns}
+                pageSize={12}
+                striped
+                regionLabel="Logs de auditoria de estoque e leads"
+                emptyTitle="Nenhuma movimentação registrada ainda"
+                emptyDescription="Alterações em veículos, reservas e atendimentos aparecerão aqui automaticamente."
+              />
+            </Card>
+          </>
+        )}
       </Box>
 
       {/* INTERNAL ADMIN VEHICLE DRAWER (opens on "Ficha" without leaving the table!) */}
@@ -1944,19 +2091,29 @@ export function AdminDashboard({
       >
         {inspectedVehicle && (
           <Box className="space-y-5">
-            <Box className="overflow-hidden rounded-xl border border-zinc-200 bg-zinc-950">
-              {inspectedVehicle.images[0] ? (
-                <img
-                  src={inspectedVehicle.images[0]}
-                  alt={`${inspectedVehicle.brand} ${inspectedVehicle.model}`}
-                  className="aspect-[16/10] w-full object-cover"
-                />
-              ) : (
-                <Box className="flex aspect-[16/10] items-center justify-center">
-                  <BrandBadge brand={inspectedVehicle.brand} size="lg" />
-                </Box>
-              )}
-            </Box>
+            <VehicleGallery
+              compact
+              images={inspectedVehicle.images}
+              brand={inspectedVehicle.brand}
+              model={inspectedVehicle.model}
+              year={inspectedVehicle.year}
+            />
+
+            {inspectedVehicle.status === "reservado" && inspectedVehicle.reservation && (
+              <Alert
+                tone="warning"
+                title={`Reservado por ${inspectedVehicle.reservation.sellerName}`}
+              >
+                {inspectedVehicle.reservation.customerLabel
+                  ? `Cliente: ${inspectedVehicle.reservation.customerLabel}. `
+                  : ""}
+                {inspectedVehicle.reservation.notes
+                  ? `${inspectedVehicle.reservation.notes} · `
+                  : ""}
+                Desde{" "}
+                {new Date(inspectedVehicle.reservation.reservedAt).toLocaleString("pt-BR")}
+              </Alert>
+            )}
 
             {/* Quick status switcher inside drawer */}
             <VehicleStatusControl
