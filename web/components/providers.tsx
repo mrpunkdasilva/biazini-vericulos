@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AmetistaProvider, Main, type ThemeTokens } from "@opalacorp/ametista";
+import { AmetistaProvider, Box, Main, type ThemeTokens } from "@opalacorp/ametista";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 
@@ -31,15 +31,12 @@ const BIAZINI_THEME_TOKENS: ThemeTokens = {
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
-    <AmetistaProvider
-      skin="rubi"
-      density="comfortable"
-      tokens={BIAZINI_THEME_TOKENS}
-      className="flex min-h-screen flex-col"
-    >
-      <Header />
-      <Main className="flex flex-1 flex-col">{children}</Main>
-      <Footer />
+    <AmetistaProvider skin="rubi" density="comfortable" tokens={BIAZINI_THEME_TOKENS}>
+      <Box className="flex min-h-screen flex-col">
+        <Header />
+        <Main className="flex flex-1 flex-col">{children}</Main>
+        <Footer />
+      </Box>
     </AmetistaProvider>
   );
 }
