@@ -11,7 +11,6 @@ import {
 } from "@opalacorp/ametista";
 import {
   ArrowLeft,
-  Car,
   CheckCircle2,
   Fuel,
   Gauge,
@@ -20,6 +19,7 @@ import {
   Palette,
   Settings2,
 } from "lucide-react";
+import { BrandBadge } from "@/components/brand-badge";
 import { formatKm, formatPriceBRL } from "@/lib/format";
 import type { Vehicle } from "@/lib/types";
 import { buildVehicleInquiryMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
@@ -55,7 +55,7 @@ export function VehicleDetailView({ vehicle }: { vehicle: Vehicle }) {
         <div className="grid gap-8 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <Card variant="outlined" className="overflow-hidden border-zinc-200">
-              <div className="flex h-72 items-center justify-center bg-zinc-950 sm:h-96">
+              <div className="flex h-72 items-center justify-center bg-gradient-to-br from-zinc-900 via-zinc-950 to-black sm:h-96">
                 {vehicle.images[0] ? (
                   <img
                     src={vehicle.images[0]}
@@ -63,7 +63,15 @@ export function VehicleDetailView({ vehicle }: { vehicle: Vehicle }) {
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <Car className="h-24 w-24 text-red-500/90" aria-hidden="true" />
+                  <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[radial-gradient(circle_at_50%_40%,rgba(220,38,38,0.2),transparent_65%)] p-8 text-center">
+                    <BrandBadge brand={vehicle.brand} size="lg" />
+                    <p className="text-xs font-semibold uppercase tracking-widest text-zinc-300">
+                      {vehicle.brand} {vehicle.model} · {vehicle.year}
+                    </p>
+                    <p className="text-xs text-zinc-500">
+                      Fotos reais disponíveis diretamente pelo WhatsApp da loja
+                    </p>
+                  </div>
                 )}
               </div>
             </Card>
@@ -170,7 +178,12 @@ export function VehicleDetailView({ vehicle }: { vehicle: Vehicle }) {
                   </ButtonLink>
                 )}
 
-                <ButtonLink href="/#simulacao" variant="secondary" size="md" fullWidth>
+                <ButtonLink
+                  href={`/estoque/${vehicle.slug}/financiamento`}
+                  variant="secondary"
+                  size="md"
+                  fullWidth
+                >
                   Simular financiamento ou troca
                 </ButtonLink>
               </div>

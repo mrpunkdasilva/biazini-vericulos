@@ -26,6 +26,9 @@ export function Header() {
           aria-label="Navegação principal"
           className="hidden items-center gap-6 text-sm font-medium text-zinc-300 md:flex"
         >
+          <a href="/" className="transition hover:text-white">
+            Início
+          </a>
           <a href="/estoque" className="transition hover:text-white">
             Estoque
           </a>
