@@ -9,9 +9,11 @@ import {
   Box,
   Button,
   ButtonLink,
+  CalculatorIcon,
   Card,
   CarIcon,
   CheckCircleIcon,
+  CopyIcon,
   CurrencyInput,
   DataTable,
   type DataTableColumn,
@@ -24,27 +26,39 @@ import {
   Input,
   KpiGrid,
   type KpiItem,
+  LayoutGridIcon,
+  ListIcon,
   LogOutIcon,
   PageHeader,
   SearchIcon,
   SegmentedControl,
+  Select,
   ShieldCheckIcon,
   SidebarIcon,
   SidebarNav,
   Span,
   Text,
-  UserIcon,
   WhatsAppIcon,
   useToast,
 } from "@opalacorp/ametista";
 import { BrandBadge } from "@/components/brand-badge";
-import { calculateFinancingEstimate } from "@/lib/financing";
+import {
+  calculateFinancingEstimate,
+  FINANCING_TERMS,
+  type FinancingTerm,
+} from "@/lib/financing";
 import { formatKm, formatPriceBRL } from "@/lib/format";
 import type { UserSession } from "@/lib/auth";
-import type { Vehicle, VehicleStatus } from "@/lib/types";
-import { buildVehicleInquiryMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
+import type {
+  PriceRangeKey,
+  Vehicle,
+  VehicleCategory,
+  VehicleStatus,
+} from "@/lib/types";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
-type SellerSection = "vitrine" | "reservados";
+type SellerSection = "vitrine" | "reservados" | "calculadora";
+type CatalogViewMode = "cards" | "tabela";
 
 const STATUS_LABELS: Record<VehicleStatus, string> = {
   disponivel: "Disponível",
@@ -58,6 +72,60 @@ const STATUS_TONES: Record<VehicleStatus, "success" | "warning" | "neutral"> = {
   vendido: "neutral",
 };
 
+const CATEGORIES: readonly ("Todas" | VehicleCategory)[] = [
+  "Todas",
+  "Hatch",
+  "Sedan",
+  "SUV",
+  "Utilitário",
+];
+
+function buildCounterProposalText(params: {
+  vehicle: Vehicle;
+  customerName: string;
+  cashDown: number;
+  tradeInValue: number;
+  months: number;
+  financedAmount: number;
+  estimatedInstallment: number;
+}): string {
+  const {
+    vehicle,
+    customerName,
+    cashDown,
+    tradeInValue,
+    months,
+    financedAmount,
+    estimatedInstallment,
+  } = params;
+  const greeting = customerName.trim()
+    ? `Olá, ${customerName.trim()}! Segue a condição simulada na Biazini Veículos:`
+    : "Olá! Segue a condição simulada na Biazini Veículos:";
+
+  const lines = [
+    greeting,
+    `*Veículo:* ${vehicle.brand} ${vehicle.model} ${vehicle.version} (${vehicle.year})`,
+    `*Valor à vista:* ${formatPriceBRL(vehicle.price)}`,
+  ];
+
+  if (cashDown > 0) {
+    lines.push(`*Entrada em dinheiro:* ${formatPriceBRL(cashDown)}`);
+  }
+  if (tradeInValue > 0) {
+    lines.push(`*Usado na troca (estimativa):* ${formatPriceBRL(tradeInValue)}`);
+  }
+
+  lines.push(
+    `*Valor financiado:* ${formatPriceBRL(financedAmount)}`,
+    `*Parcela estimada (${months}x):* ${formatPriceBRL(Math.round(estimatedInstallment))}/mês`,
+    `*Detalhes:* https://biaziniveiculos.com.br/estoque/${vehicle.slug}`,
+    "",
+    "Simulação sujeita à análise de crédito bancária e vistoria do veículo na troca."
+  );
+
+  return lines.join("\n");
+}
+
 export function SellerDashboard({
   initialVehicles,
   session,
@@ -69,17 +137,31 @@ export function SellerDashboard({
   const { toast } = useToast();
 
   const [section, setSection] = useState<SellerSection>("vitrine");
+  const [viewMode, setViewMode] = useState<CatalogViewMode>("cards");
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
   const [vehicles, setVehicles] = useState<Vehicle[]>(initialVehicles);
   const [statusFilter, setStatusFilter] = useState<string>("todos");
+  const [categoryFilter, setCategoryFilter] = useState<string>("Todas");
+  const [priceFilter, setPriceFilter] = useState<PriceRangeKey>("all");
+  const [transmissionFilter, setTransmissionFilter] = useState<string>("todos");
   const [searchTerm, setSearchTerm] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [inspectedId, setInspectedId] = useState<string | null>(null);
 
-  // Quick counter financing simulator state inside drawer
-  const [customDownCents, setCustomDownCents] = useState("");
-  const [customDownNumeric, setCustomDownNumeric] = useState<number | null>(null);
+  // Active negotiation vehicle (used by both Drawer and Calculator view)
+  const [inspectedId, setInspectedId] = useState<string | null>(null);
+  const [calcVehicleId, setCalcVehicleId] = useState<string>(
+    initialVehicles[0]?.id ?? ""
+  );
+
+  // Interactive counter financing + trade-in state
+  const [customerName, setCustomerName] = useState("");
+  const [cashDownCents, setCashDownCents] = useState("");
+  const [cashDownNumeric, setCashDownNumeric] = useState<number>(0);
+  const [tradeInCents, setTradeInCents] = useState("");
+  const [tradeInNumeric, setTradeInNumeric] = useState<number>(0);
+  const [selectedTerm, setSelectedTerm] = useState<FinancingTerm>(48);
 
   const activeVehicles = useMemo(
     () => vehicles.filter((v) => v.status !== "vendido"),
@@ -94,15 +176,36 @@ export function SellerDashboard({
     [vehicles]
   );
 
-  const lowestEntryPrice = useMemo(() => {
-    if (availableList.length === 0) return 0;
-    return Math.min(...availableList.map((v) => v.price));
+  const lowestEntryCar = useMemo(() => {
+    if (availableList.length === 0) return null;
+    return [...availableList].sort((a, b) => a.price - b.price)[0];
   }, [availableList]);
+
+  const lowestEntryInstallment = useMemo(() => {
+    if (!lowestEntryCar) return 0;
+    const estimate = calculateFinancingEstimate({
+      vehiclePrice: lowestEntryCar.price,
+      downPayment: Math.round(lowestEntryCar.price * 0.2),
+      months: 48,
+    });
+    return Math.round(estimate.estimatedInstallment);
+  }, [lowestEntryCar]);
 
   const inspectedVehicle = useMemo(
     () => vehicles.find((v) => v.id === inspectedId) ?? null,
     [vehicles, inspectedId]
   );
+
+  const calculatorVehicle = useMemo(
+    () =>
+      vehicles.find((v) => v.id === calcVehicleId) ??
+      activeVehicles[0] ??
+      null,
+    [vehicles, calcVehicleId, activeVehicles]
+  );
+
+  const activeNegotiationVehicle =
+    section === "calculadora" ? calculatorVehicle : inspectedVehicle;
 
   const filteredVehicles = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
@@ -110,56 +213,121 @@ export function SellerDashboard({
       if (section === "reservados" && item.status !== "reservado") {
         return false;
       }
-      if (section === "vitrine" && statusFilter !== "todos" && item.status !== statusFilter) {
+      if (
+        section === "vitrine" &&
+        statusFilter !== "todos" &&
+        item.status !== statusFilter
+      ) {
         return false;
       }
+      if (categoryFilter !== "Todas" && item.category !== categoryFilter) {
+        return false;
+      }
+      if (
+        transmissionFilter !== "todos" &&
+        item.transmission !== transmissionFilter
+      ) {
+        return false;
+      }
+      if (priceFilter === "up-to-55k" && item.price > 55000) return false;
+      if (
+        priceFilter === "55k-to-80k" &&
+        (item.price <= 55000 || item.price > 80000)
+      ) {
+        return false;
+      }
+      if (priceFilter === "above-80k" && item.price <= 80000) return false;
+
       if (!query) return true;
       return (
         item.brand.toLowerCase().includes(query) ||
         item.model.toLowerCase().includes(query) ||
         item.version.toLowerCase().includes(query) ||
         item.year.toLowerCase().includes(query) ||
-        item.color.toLowerCase().includes(query)
+        item.color.toLowerCase().includes(query) ||
+        item.features.some((f) => f.toLowerCase().includes(query))
       );
     });
-  }, [activeVehicles, section, statusFilter, searchTerm]);
+  }, [
+    activeVehicles,
+    section,
+    statusFilter,
+    categoryFilter,
+    priceFilter,
+    transmissionFilter,
+    searchTerm,
+  ]);
 
   const kpiItems: KpiItem[] = useMemo(
     () => [
       {
         id: "available-now",
-        label: "Disponíveis no pátio",
+        label: "Prontos para vender",
         value: String(availableList.length),
         deltaTone: "positive",
-        deltaLabel: "prontos para venda",
-        description: "Visíveis ao cliente na vitrine pública",
+        deltaLabel: "em pátio",
+        description: "Disponíveis na vitrine para proposta imediata",
         icon: <CheckCircleIcon className="h-5 w-5 text-emerald-600" aria-hidden="true" />,
       },
       {
         id: "reserved-now",
-        label: "Em negociação (Reservados)",
+        label: "Em negociação",
         value: String(reservedList.length),
         deltaTone: reservedList.length > 0 ? "positive" : "neutral",
-        deltaLabel: "ficha / sinal ativo",
-        description: "Confirme antes de prometer entrega",
+        deltaLabel: "reservados",
+        description: "Aguardando aprovação ou fechamento de ficha",
         icon: <CarIcon className="h-5 w-5 text-amber-600" aria-hidden="true" />,
       },
       {
-        id: "entry-price",
-        label: "Menor valor disponível",
-        value: lowestEntryPrice > 0 ? formatPriceBRL(lowestEntryPrice) : "—",
-        description: "Referência rápida para atendimento de entrada",
-        icon: <UserIcon className="h-5 w-5 text-red-600" aria-hidden="true" />,
+        id: "lowest-installment",
+        label: "Parcela de entrada (48x)",
+        value:
+          lowestEntryInstallment > 0
+            ? `${formatPriceBRL(lowestEntryInstallment)}/mês`
+            : "—",
+        description: lowestEntryCar
+          ? `A partir do ${lowestEntryCar.brand} ${lowestEntryCar.model} (20% entrada)`
+          : "Nenhum veículo disponível no momento",
+        icon: <CalculatorIcon className="h-5 w-5 text-red-600" aria-hidden="true" />,
       },
     ],
-    [availableList.length, reservedList.length, lowestEntryPrice]
+    [
+      availableList.length,
+      reservedList.length,
+      lowestEntryInstallment,
+      lowestEntryCar,
+    ]
   );
 
-  function openInspection(vehicle: Vehicle) {
+  function initializeSimulatorForVehicle(vehicle: Vehicle) {
     const defaultDown = Math.round(vehicle.price * 0.2);
-    setCustomDownNumeric(defaultDown);
-    setCustomDownCents(String(defaultDown * 100));
+    setCashDownNumeric(defaultDown);
+    setCashDownCents(String(defaultDown * 100));
+    setTradeInNumeric(0);
+    setTradeInCents("");
+    setSelectedTerm(48);
+  }
+
+  function openNegotiation(vehicle: Vehicle) {
+    initializeSimulatorForVehicle(vehicle);
+    setCalcVehicleId(vehicle.id);
     setInspectedId(vehicle.id);
+  }
+
+  function openCalculatorPage(vehicle?: Vehicle) {
+    const target = vehicle ?? calculatorVehicle ?? activeVehicles[0];
+    if (target) {
+      initializeSimulatorForVehicle(target);
+      setCalcVehicleId(target.id);
+    }
+    setInspectedId(null);
+    setSection("calculadora");
+  }
+
+  function applyDownPercentPreset(vehicle: Vehicle, percent: number) {
+    const amount = Math.round((vehicle.price * percent) / 100);
+    setCashDownNumeric(amount);
+    setCashDownCents(amount > 0 ? String(amount * 100) : "");
   }
 
   async function handleStatusChange(id: string, nextStatus: VehicleStatus) {
@@ -170,7 +338,10 @@ export function SellerDashboard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: nextStatus }),
       });
-      const payload = (await response.json()) as { vehicle?: Vehicle; error?: string };
+      const payload = (await response.json()) as {
+        vehicle?: Vehicle;
+        error?: string;
+      };
 
       if (response.ok && payload.vehicle) {
         setVehicles((prev) =>
@@ -185,10 +356,23 @@ export function SellerDashboard({
       } else {
         toast({
           message: payload.error ?? "Não foi possível alterar o status.",
+          tone: "danger",
         });
       }
     } finally {
       setBusyId(null);
+    }
+  }
+
+  async function copyProposalText(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast({ message: "Resumo copiado para colar no WhatsApp do cliente." });
+    } catch {
+      toast({
+        message: "Não foi possível copiar automaticamente. Use o botão Enviar no WhatsApp.",
+        tone: "danger",
+      });
     }
   }
 
@@ -204,11 +388,50 @@ export function SellerDashboard({
     router.refresh();
   }
 
+  const activeSimulation = useMemo(() => {
+    if (!activeNegotiationVehicle) return null;
+    const totalDown = cashDownNumeric + tradeInNumeric;
+    const selected = calculateFinancingEstimate({
+      vehiclePrice: activeNegotiationVehicle.price,
+      downPayment: totalDown,
+      months: selectedTerm,
+    });
+    const comparisons = ([24, 36, 48, 60] as const).map((term) =>
+      calculateFinancingEstimate({
+        vehiclePrice: activeNegotiationVehicle.price,
+        downPayment: totalDown,
+        months: term,
+      })
+    );
+    const proposalText = buildCounterProposalText({
+      vehicle: activeNegotiationVehicle,
+      customerName,
+      cashDown: cashDownNumeric,
+      tradeInValue: tradeInNumeric,
+      months: selectedTerm,
+      financedAmount: selected.financedAmount,
+      estimatedInstallment: selected.estimatedInstallment,
+    });
+    return {
+      totalDown,
+      selected,
+      comparisons,
+      proposalText,
+      whatsappUrl: buildWhatsAppUrl(proposalText),
+    };
+  }, [
+    activeNegotiationVehicle,
+    cashDownNumeric,
+    tradeInNumeric,
+    selectedTerm,
+    customerName,
+  ]);
+
   const columns: DataTableColumn<Vehicle>[] = useMemo(
     () => [
       {
         key: "vehicle",
-        header: "Veículo (clique para abrir detalhes)",
+        header: "Veículo (clique para negociar)",
         sortable: true,
         sortValue: (row) => `${row.brand} ${row.model}`,
         cell: (row) => (
@@ -216,7 +439,7 @@ export function SellerDashboard({
             type="button"
             variant="link"
             size="sm"
-            onClick={() => openInspection(row)}
+            onClick={() => openNegotiation(row)}
             className="h-auto w-full justify-start p-0 text-left no-underline hover:no-underline"
           >
             <Box className="flex items-center gap-3 py-1">
@@ -236,7 +459,7 @@ export function SellerDashboard({
                   {row.brand} {row.model}
                 </Text>
                 <Text className="truncate text-xs text-zinc-500">
-                  {row.version || row.category} · {row.color}
+                  {row.version || row.category} · {row.year} · {formatKm(row.km)}
                 </Text>
               </Box>
             </Box>
@@ -244,37 +467,28 @@ export function SellerDashboard({
         ),
       },
       {
-        key: "year",
-        header: "Ano",
-        sortable: true,
-        sortValue: (row) => row.year,
-        cell: (row) => <Span className="text-sm text-zinc-700">{row.year}</Span>,
-      },
-      {
-        key: "km",
-        header: "Km / Câmbio",
-        sortable: true,
-        sortValue: (row) => row.km,
-        cell: (row) => (
-          <Box>
-            <Text className="text-sm font-medium text-zinc-800">{formatKm(row.km)}</Text>
-            <Text className="text-xs text-zinc-500">
-              {row.transmission} · {row.fuel}
-            </Text>
-          </Box>
-        ),
-      },
-      {
         key: "price",
-        header: "Preço",
+        header: "Preço / 48x ref.",
         sortable: true,
         numeric: true,
         sortValue: (row) => row.price,
-        cell: (row) => (
-          <Span className="text-sm font-extrabold text-zinc-950">
-            {formatPriceBRL(row.price)}
-          </Span>
-        ),
+        cell: (row) => {
+          const est = calculateFinancingEstimate({
+            vehiclePrice: row.price,
+            downPayment: Math.round(row.price * 0.2),
+            months: 48,
+          });
+          return (
+            <Box className="text-right">
+              <Text className="text-sm font-extrabold text-zinc-950">
+                {formatPriceBRL(row.price)}
+              </Text>
+              <Text className="text-[11px] font-medium text-zinc-500">
+                ~{formatPriceBRL(Math.round(est.estimatedInstallment))}/mês
+              </Text>
+            </Box>
+          );
+        },
       },
       {
         key: "status",
@@ -289,10 +503,18 @@ export function SellerDashboard({
       },
       {
         key: "actions",
-        header: "Balcão",
+        header: "Atendimento",
         align: "right",
         cell: (row) => (
           <Box className="flex items-center justify-end gap-1.5">
+            <Button
+              type="button"
+              size="sm"
+              variant="primary"
+              onClick={() => openNegotiation(row)}
+            >
+              Simular
+            </Button>
             {row.status === "disponivel" ? (
               <Button
                 type="button"
@@ -314,15 +536,6 @@ export function SellerDashboard({
                 Liberar
               </Button>
             )}
-            <Button
-              type="button"
-              size="sm"
-              variant="primary"
-              disabled={busyId === row.id}
-              onClick={() => handleStatusChange(row.id, "vendido")}
-            >
-              Vendido
-            </Button>
           </Box>
         ),
       },
@@ -330,15 +543,135 @@ export function SellerDashboard({
     [busyId]
   );
 
-  const drawerEstimate = useMemo(() => {
-    if (!inspectedVehicle) return null;
-    const down = customDownNumeric ?? Math.round(inspectedVehicle.price * 0.2);
-    return calculateFinancingEstimate({
-      vehiclePrice: inspectedVehicle.price,
-      downPayment: down,
-      months: 48,
-    });
-  }, [inspectedVehicle, customDownNumeric]);
+  function renderSimulatorBlock(vehicle: Vehicle) {
+    if (!activeSimulation) return null;
+    return (
+      <Box className="space-y-4">
+        {/* Down payment presets */}
+        <Box className="space-y-2">
+          <Text className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+            Atalhos de entrada sobre {formatPriceBRL(vehicle.price)}
+          </Text>
+          <Box className="flex flex-wrap gap-1.5">
+            {[
+              { label: "Sem entrada", pct: 0 },
+              { label: "20%", pct: 20 },
+              { label: "30%", pct: 30 },
+              { label: "50%", pct: 50 },
+            ].map((preset) => (
+              <Button
+                key={preset.pct}
+                type="button"
+                size="sm"
+                variant="tertiary"
+                onClick={() => applyDownPercentPreset(vehicle, preset.pct)}
+              >
+                {preset.label}
+              </Button>
+            ))}
+          </Box>
+        </Box>
+
+        <Box className="grid gap-3 sm:grid-cols-2">
+          <CurrencyInput
+            label="Entrada em dinheiro"
+            locale="pt-BR"
+            currency="BRL"
+            value={cashDownCents}
+            onValueChange={(_masked, raw) => setCashDownCents(raw)}
+            onNumericChange={(val) => setCashDownNumeric(Math.max(0, val))}
+            placeholder="R$ 0,00"
+          />
+          <CurrencyInput
+            label="Usado na troca (avaliação)"
+            locale="pt-BR"
+            currency="BRL"
+            value={tradeInCents}
+            onValueChange={(_masked, raw) => setTradeInCents(raw)}
+            onNumericChange={(val) => setTradeInNumeric(Math.max(0, val))}
+            placeholder="R$ 0,00"
+          />
+        </Box>
+
+        <Box className="space-y-1.5">
+          <Text className="text-xs font-semibold text-zinc-700">Prazo do financiamento</Text>
+          <SegmentedControl
+            label="Escolher prazo em meses"
+            size="sm"
+            fullWidth
+            value={String(selectedTerm)}
+            onValueChange={(val) => setSelectedTerm(Number(val) as FinancingTerm)}
+            options={FINANCING_TERMS.map((t) => ({
+              value: String(t),
+              label: `${t}x`,
+            }))}
+          />
+        </Box>
+
+        <Input
+          label="Nome do cliente (personaliza o WhatsApp)"
+          value={customerName}
+          onChange={(e) => setCustomerName(e.target.value)}
+          placeholder="Ex.: Carlos Alberto"
+        />
+
+        {/* Highlight result card */}
+        <Box className="rounded-xl bg-zinc-950 p-4 text-white">
+          <Box className="grid grid-cols-3 gap-3 border-b border-zinc-800 pb-3">
+            <Box>
+              <Text className="text-[11px] uppercase tracking-wider text-zinc-400">
+                Entrada total
+              </Text>
+              <Text className="text-sm font-bold text-white">
+                {formatPriceBRL(activeSimulation.selected.downPayment)}
+              </Text>
+            </Box>
+            <Box>
+              <Text className="text-[11px] uppercase tracking-wider text-zinc-400">
+                Financiado
+              </Text>
+              <Text className="text-sm font-bold text-white">
+                {formatPriceBRL(activeSimulation.selected.financedAmount)}
+              </Text>
+            </Box>
+            <Box className="text-right">
+              <Text className="text-[11px] uppercase tracking-wider text-red-400">
+                {selectedTerm}x estimadas
+              </Text>
+              <Text className="text-base font-extrabold text-white">
+                {formatPriceBRL(
+                  Math.round(activeSimulation.selected.estimatedInstallment)
+                )}
+              </Text>
+            </Box>
+          </Box>
+
+          <Box className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {activeSimulation.comparisons.map((cmp) => (
+              <Box
+                key={cmp.months}
+                className={
+                  cmp.months === selectedTerm
+                    ? "rounded-lg border border-red-500 bg-red-950/50 p-2"
+                    : "rounded-lg border border-zinc-800 bg-zinc-900 p-2"
+                }
+              >
+                <Text className="text-[10px] font-semibold uppercase text-zinc-400">
+                  {cmp.months}x
+                </Text>
+                <Text className="text-xs font-extrabold text-white">
+                  {formatPriceBRL(Math.round(cmp.estimatedInstallment))}
+                </Text>
+              </Box>
+            ))}
+          </Box>
+          <Text className="mt-2 text-[11px] text-zinc-400">
+            Taxa de referência: 1,99% a.m. · Sujeito à análise de crédito bancária.
+          </Text>
+        </Box>
+      </Box>
+    );
+  }
 
   return (
     <AppShell
@@ -366,7 +699,9 @@ export function SellerDashboard({
               size="sm"
               className="hidden! lg:inline-flex! min-h-10 min-w-10 px-0!"
               aria-expanded={desktopSidebarOpen}
-              aria-label={desktopSidebarOpen ? "Fechar menu lateral" : "Abrir menu lateral"}
+              aria-label={
+                desktopSidebarOpen ? "Fechar menu lateral" : "Abrir menu lateral"
+              }
               title={desktopSidebarOpen ? "Fechar menu" : "Abrir menu"}
               onClick={() => setDesktopSidebarOpen((prev) => !prev)}
             >
@@ -384,12 +719,21 @@ export function SellerDashboard({
                 Biazini Veículos — Balcão de Vendas
               </Text>
               <Text className="text-[11px] text-zinc-500">
-                Atendimento comercial · {availableList.length} disponíveis e {reservedList.length} reservados
+                {availableList.length} disponíveis · {reservedList.length} em negociação
               </Text>
             </Box>
           </Box>
 
           <Box className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              startIcon={<CalculatorIcon className="h-4 w-4" aria-hidden="true" />}
+              onClick={() => openCalculatorPage()}
+            >
+              Calculadora
+            </Button>
             <ButtonLink
               href="/estoque"
               target="_blank"
@@ -412,11 +756,11 @@ export function SellerDashboard({
           sections={[
             {
               id: "balcao",
-              label: "Atendimento comercial",
+              label: "Atendimento de vendas",
               items: [
                 {
                   id: "vitrine",
-                  label: "Estoque para venda",
+                  label: "Vitrine de atendimento",
                   icon: <CarIcon className="h-4 w-4" aria-hidden="true" />,
                   badge: (
                     <Badge tone="neutral" appearance="soft">
@@ -439,13 +783,22 @@ export function SellerDashboard({
                   ),
                   onClick: () => setSection("reservados"),
                 },
+                {
+                  id: "calculadora",
+                  label: "Calculadora de proposta",
+                  icon: <CalculatorIcon className="h-4 w-4" aria-hidden="true" />,
+                  onClick: () => openCalculatorPage(),
+                },
               ],
             },
           ]}
           footer={
             <Box className="space-y-2.5">
               <Box className="flex items-center gap-2.5 rounded-lg bg-zinc-100 p-2.5">
-                <ShieldCheckIcon className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+                <ShieldCheckIcon
+                  className="h-4 w-4 shrink-0 text-emerald-700"
+                  aria-hidden="true"
+                />
                 <Box className="min-w-0">
                   <Box className="flex items-center gap-1.5">
                     <Text className="truncate text-xs font-bold text-zinc-900">
@@ -455,7 +808,9 @@ export function SellerDashboard({
                       Vendedor
                     </Badge>
                   </Box>
-                  <Text className="truncate text-[11px] text-zinc-500">{session.email}</Text>
+                  <Text className="truncate text-[11px] text-zinc-500">
+                    {session.email}
+                  </Text>
                 </Box>
               </Box>
               <Button
@@ -483,82 +838,427 @@ export function SellerDashboard({
       }
     >
       <Box className="space-y-6">
-        <PageHeader
-          eyebrow="Visão de vendedor"
-          title={
-            section === "reservados"
-              ? "Veículos em negociação"
-              : "Estoque disponível para atendimento"
-          }
-          description="Clique sobre qualquer veículo para abrir a ficha técnica, simular parcelas no balcão ou enviar proposta pelo WhatsApp."
-          bordered
-        />
+        {section !== "calculadora" ? (
+          <>
+            <PageHeader
+              eyebrow="Visão do vendedor · /vendedor"
+              title={
+                section === "reservados"
+                  ? "Veículos em negociação"
+                  : "Vitrine rápida para atendimento"
+              }
+              description="Filtre pelo perfil que o cliente procura, simule entrada + carro na troca e envie a proposta pronta no WhatsApp."
+              bordered
+              actions={
+                <SegmentedControl
+                  label="Modo de visualização"
+                  size="sm"
+                  value={viewMode}
+                  onValueChange={(val) => setViewMode(val as CatalogViewMode)}
+                  options={[
+                    {
+                      value: "cards",
+                      label: "Cards",
+                      icon: <LayoutGridIcon className="h-3.5 w-3.5" aria-hidden="true" />,
+                    },
+                    {
+                      value: "tabela",
+                      label: "Lista",
+                      icon: <ListIcon className="h-3.5 w-3.5" aria-hidden="true" />,
+                    },
+                  ]}
+                />
+              }
+            />
 
-        <KpiGrid
-          items={kpiItems}
-          columns={{ mobile: 1, tablet: 2, desktop: 3 }}
-          ariaLabel="Resumo de veículos para atendimento"
-        />
+            <KpiGrid
+              items={kpiItems}
+              columns={{ mobile: 1, tablet: 2, desktop: 3 }}
+              ariaLabel="Resumo comercial para atendimento"
+            />
 
-        {reservedList.length > 0 && (
-          <Alert
-            tone="warning"
-            title={`${reservedList.length} ${
-              reservedList.length === 1 ? "veículo está reservado" : "veículos estão reservados"
-            } em negociação`}
-          >
-            Confirme com o cliente ou com a gerência antes de fechar nova proposta para esses
-            veículos.
-          </Alert>
-        )}
-
-        <Card variant="outlined" className="space-y-4 border-zinc-200 bg-white p-5">
-          <Box className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            {section === "vitrine" ? (
-              <SegmentedControl
-                label="Filtrar por disponibilidade"
-                size="sm"
-                value={statusFilter}
-                onValueChange={setStatusFilter}
-                options={[
-                  { value: "todos", label: `Ativos (${activeVehicles.length})` },
-                  { value: "disponivel", label: `Disponíveis (${availableList.length})` },
-                  { value: "reservado", label: `Reservados (${reservedList.length})` },
-                ]}
-              />
-            ) : (
-              <Text className="text-sm font-semibold text-zinc-700">
-                Mostrando {filteredVehicles.length} veículo(s) reservado(s)
-              </Text>
+            {reservedList.length > 0 && section === "vitrine" && (
+              <Alert
+                tone="warning"
+                title={`${reservedList.length} ${
+                  reservedList.length === 1
+                    ? "veículo está reservado"
+                    : "veículos estão reservados"
+                } no pátio`}
+              >
+                Antes de prometer prazo ou reservar novamente, verifique a ficha de negociação na
+                aba Em negociação.
+              </Alert>
             )}
 
-            <Box className="w-full lg:w-80">
-              <Input
-                label="Buscar no estoque"
-                hideLabel
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Buscar marca, modelo, ano ou cor..."
-                prefix={<SearchIcon className="h-4 w-4 text-zinc-400" aria-hidden="true" />}
-              />
-            </Box>
-          </Box>
+            {/* Fast Customer Filter Bar */}
+            <Card variant="outlined" className="space-y-4 border-zinc-200 bg-white p-5">
+              <Box className="grid gap-3 md:grid-cols-2 lg:grid-cols-12">
+                <Box className="lg:col-span-5">
+                  <Input
+                    label="O que o cliente procura?"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder="Modelo, marca, ano, cor ou opcional..."
+                    prefix={<SearchIcon className="h-4 w-4 text-zinc-400" aria-hidden="true" />}
+                  />
+                </Box>
+                <Box className="lg:col-span-3">
+                  <Select
+                    label="Faixa de valor"
+                    value={priceFilter}
+                    onValueChange={(v) => setPriceFilter((v ?? "all") as PriceRangeKey)}
+                    options={[
+                      { label: "Qualquer valor", value: "all" },
+                      { label: "Até R$ 55 mil", value: "up-to-55k" },
+                      { label: "De R$ 55 mil a R$ 80 mil", value: "55k-to-80k" },
+                      { label: "Acima de R$ 80 mil", value: "above-80k" },
+                    ]}
+                  />
+                </Box>
+                <Box className="lg:col-span-2">
+                  <Select
+                    label="Câmbio"
+                    value={transmissionFilter}
+                    onValueChange={(v) => setTransmissionFilter(v ?? "todos")}
+                    options={[
+                      { label: "Todos", value: "todos" },
+                      { label: "Automático", value: "Automático" },
+                      { label: "Manual", value: "Manual" },
+                    ]}
+                  />
+                </Box>
+                <Box className="lg:col-span-2">
+                  <Select
+                    label="Categoria"
+                    value={categoryFilter}
+                    onValueChange={(v) => setCategoryFilter(v ?? "Todas")}
+                    options={CATEGORIES.map((c) => ({ label: c, value: c }))}
+                  />
+                </Box>
+              </Box>
 
-          <DataTable
-            data={filteredVehicles}
-            columns={columns}
-            pageSize={10}
-            striped
-            regionLabel="Veículos disponíveis para atendimento"
-            emptyTitle="Nenhum veículo encontrado"
-            emptyDescription="Ajuste o filtro ou o termo de busca."
-          />
-        </Card>
+              {section === "vitrine" && (
+                <Box className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-3">
+                  <SegmentedControl
+                    label="Disponibilidade"
+                    size="sm"
+                    value={statusFilter}
+                    onValueChange={setStatusFilter}
+                    options={[
+                      { value: "todos", label: `Ativos (${activeVehicles.length})` },
+                      { value: "disponivel", label: `Disponíveis (${availableList.length})` },
+                      { value: "reservado", label: `Reservados (${reservedList.length})` },
+                    ]}
+                  />
+                  <Text className="text-xs font-medium text-zinc-500">
+                    {filteredVehicles.length} veículo(s) encontrado(s)
+                  </Text>
+                </Box>
+              )}
+            </Card>
+
+            {/* Showroom Visual Cards or Compact Table */}
+            {viewMode === "cards" ? (
+              filteredVehicles.length === 0 ? (
+                <Card variant="outlined" className="border-zinc-200 bg-white p-10 text-center">
+                  <Heading level={2} className="text-base font-bold text-zinc-900">
+                    Nenhum veículo encontrado para esse filtro
+                  </Heading>
+                  <Text className="mt-1 text-sm text-zinc-500">
+                    Limpe a busca ou amplie a faixa de valor para mostrar outras opções ao cliente.
+                  </Text>
+                </Card>
+              ) : (
+                <Box className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                  {filteredVehicles.map((vehicle) => {
+                    const ref48 = calculateFinancingEstimate({
+                      vehiclePrice: vehicle.price,
+                      downPayment: Math.round(vehicle.price * 0.2),
+                      months: 48,
+                    });
+
+                    return (
+                      <Card
+                        key={vehicle.id}
+                        variant="outlined"
+                        className="flex flex-col overflow-hidden border-zinc-200 bg-white transition hover:border-zinc-300"
+                      >
+                        <Button
+                          type="button"
+                          variant="link"
+                          onClick={() => openNegotiation(vehicle)}
+                          className="block h-auto w-full p-0 text-left no-underline hover:no-underline"
+                        >
+                          <Box className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-950">
+                            {vehicle.images[0] ? (
+                              <img
+                                src={vehicle.images[0]}
+                                alt={`${vehicle.brand} ${vehicle.model}`}
+                                className="h-full w-full object-cover transition duration-300 hover:scale-105"
+                              />
+                            ) : (
+                              <Box className="flex h-full w-full items-center justify-center">
+                                <BrandBadge brand={vehicle.brand} size="md" />
+                              </Box>
+                            )}
+                            <Box className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                              <Badge tone={STATUS_TONES[vehicle.status]} appearance="solid">
+                                {STATUS_LABELS[vehicle.status]}
+                              </Badge>
+                              {vehicle.highlight && (
+                                <Badge tone="neutral" appearance="solid">
+                                  {vehicle.highlight}
+                                </Badge>
+                              )}
+                            </Box>
+                          </Box>
+                        </Button>
+
+                        <Box className="flex flex-1 flex-col justify-between gap-4 p-5">
+                          <Box className="space-y-3">
+                            <Box className="flex items-start justify-between gap-2">
+                              <Box className="min-w-0">
+                                <Button
+                                  type="button"
+                                  variant="link"
+                                  onClick={() => openNegotiation(vehicle)}
+                                  className="h-auto p-0 text-left no-underline hover:no-underline"
+                                >
+                                  <Heading
+                                    level={3}
+                                    className="truncate text-lg font-extrabold text-zinc-950 hover:text-red-600"
+                                  >
+                                    {vehicle.brand} {vehicle.model}
+                                  </Heading>
+                                </Button>
+                                <Text className="truncate text-xs text-zinc-500">
+                                  {vehicle.version || vehicle.category}
+                                </Text>
+                              </Box>
+                              <Badge tone="neutral" appearance="soft">
+                                {vehicle.category}
+                              </Badge>
+                            </Box>
+
+                            <Text className="text-xs font-medium text-zinc-600">
+                              {vehicle.year} · {formatKm(vehicle.km)} · {vehicle.transmission} ·{" "}
+                              {vehicle.color}
+                            </Text>
+
+                            <Box className="flex items-baseline justify-between rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5">
+                              <Box>
+                                <Text className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                                  À vista
+                                </Text>
+                                <Text className="text-xl font-extrabold text-zinc-950">
+                                  {formatPriceBRL(vehicle.price)}
+                                </Text>
+                              </Box>
+                              <Box className="text-right">
+                                <Text className="text-[10px] font-bold uppercase tracking-wider text-red-600">
+                                  48x (20% ent.)
+                                </Text>
+                                <Text className="text-sm font-extrabold text-zinc-900">
+                                  ~{formatPriceBRL(Math.round(ref48.estimatedInstallment))}/mês
+                                </Text>
+                              </Box>
+                            </Box>
+
+                            {vehicle.features.length > 0 && (
+                              <Box className="flex flex-wrap gap-1.5">
+                                {vehicle.features.slice(0, 3).map((feat) => (
+                                  <Badge key={feat} tone="neutral" appearance="soft">
+                                    {feat}
+                                  </Badge>
+                                ))}
+                              </Box>
+                            )}
+                          </Box>
+
+                          <Box className="flex items-center gap-2 border-t border-zinc-100 pt-3">
+                            <Button
+                              type="button"
+                              variant="primary"
+                              size="sm"
+                              className="flex-1"
+                              startIcon={<CalculatorIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+                              onClick={() => openNegotiation(vehicle)}
+                            >
+                              Simular e fechar
+                            </Button>
+                            {vehicle.status === "disponivel" ? (
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                size="sm"
+                                disabled={busyId === vehicle.id}
+                                onClick={() => handleStatusChange(vehicle.id, "reservado")}
+                              >
+                                Reservar
+                              </Button>
+                            ) : (
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                size="sm"
+                                disabled={busyId === vehicle.id}
+                                onClick={() => handleStatusChange(vehicle.id, "disponivel")}
+                              >
+                                Liberar
+                              </Button>
+                            )}
+                          </Box>
+                        </Box>
+                      </Card>
+                    );
+                  })}
+                </Box>
+              )
+            ) : (
+              <Card variant="outlined" className="border-zinc-200 bg-white p-5">
+                <DataTable
+                  data={filteredVehicles}
+                  columns={columns}
+                  pageSize={10}
+                  striped
+                  regionLabel="Veículos disponíveis para atendimento"
+                  emptyTitle="Nenhum veículo encontrado"
+                  emptyDescription="Ajuste os filtros acima para exibir mais opções."
+                />
+              </Card>
+            )}
+          </>
+        ) : (
+          /* DEDICATED FULL-PAGE COUNTER CALCULATOR */
+          <>
+            <PageHeader
+              eyebrow="Simulador de proposta · /vendedor"
+              title="Calculadora rápida de balcão"
+              description="Monte condições com entrada em dinheiro, avaliação de usado na troca e comparativo de parcelas para enviar direto no WhatsApp do cliente."
+              bordered
+              actions={
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setSection("vitrine")}
+                >
+                  Voltar à vitrine
+                </Button>
+              }
+            />
+
+            {calculatorVehicle && activeSimulation ? (
+              <Box className="grid gap-6 lg:grid-cols-12">
+                <Card variant="outlined" className="space-y-5 border-zinc-200 bg-white p-6 lg:col-span-7">
+                  <Select
+                    label="Escolha o veículo da simulação"
+                    value={calculatorVehicle.id}
+                    onValueChange={(id) => {
+                      const next = activeVehicles.find((v) => v.id === id);
+                      if (next) {
+                        setCalcVehicleId(next.id);
+                        initializeSimulatorForVehicle(next);
+                      }
+                    }}
+                    options={activeVehicles.map((v) => ({
+                      label: `${v.brand} ${v.model} ${v.year} — ${formatPriceBRL(v.price)} (${STATUS_LABELS[v.status]})`,
+                      value: v.id,
+                    }))}
+                  />
+
+                  {renderSimulatorBlock(calculatorVehicle)}
+
+                  <Box className="flex flex-wrap gap-2 pt-2">
+                    <ButtonLink
+                      href={activeSimulation.whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      variant="primary"
+                      size="md"
+                      startIcon={<WhatsAppIcon className="h-4 w-4" aria-hidden="true" />}
+                    >
+                      Enviar proposta no WhatsApp
+                    </ButtonLink>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="md"
+                      startIcon={<CopyIcon className="h-4 w-4" aria-hidden="true" />}
+                      onClick={() => copyProposalText(activeSimulation.proposalText)}
+                    >
+                      Copiar texto da proposta
+                    </Button>
+                  </Box>
+                </Card>
+
+                <Card variant="outlined" className="space-y-4 border-zinc-200 bg-white p-6 lg:col-span-5">
+                  <Box className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-zinc-200 bg-zinc-950">
+                    {calculatorVehicle.images[0] ? (
+                      <img
+                        src={calculatorVehicle.images[0]}
+                        alt={`${calculatorVehicle.brand} ${calculatorVehicle.model}`}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <Box className="flex h-full w-full items-center justify-center">
+                        <BrandBadge brand={calculatorVehicle.brand} size="md" />
+                      </Box>
+                    )}
+                  </Box>
+
+                  <Box className="flex items-center justify-between gap-2">
+                    <Box>
+                      <Heading level={2} className="text-lg font-extrabold text-zinc-950">
+                        {calculatorVehicle.brand} {calculatorVehicle.model}
+                      </Heading>
+                      <Text className="text-xs text-zinc-500">
+                        {calculatorVehicle.version} · {calculatorVehicle.year}
+                      </Text>
+                    </Box>
+                    <Badge tone={STATUS_TONES[calculatorVehicle.status]} appearance="soft">
+                      {STATUS_LABELS[calculatorVehicle.status]}
+                    </Badge>
+                  </Box>
+
+                  <SegmentedControl
+                    label="Situação do veículo no pátio"
+                    size="sm"
+                    fullWidth
+                    value={calculatorVehicle.status}
+                    onValueChange={(val) =>
+                      handleStatusChange(calculatorVehicle.id, val as VehicleStatus)
+                    }
+                    options={[
+                      { value: "disponivel", label: "Disponível" },
+                      { value: "reservado", label: "Reservado" },
+                      { value: "vendido", label: "Vendido" },
+                    ]}
+                  />
+
+                  <Box className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+                    <Text className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                      Prévia do texto para WhatsApp
+                    </Text>
+                    <Text className="mt-2 whitespace-pre-line text-xs leading-relaxed text-zinc-700">
+                      {activeSimulation.proposalText}
+                    </Text>
+                  </Box>
+                </Card>
+              </Box>
+            ) : (
+              <Alert tone="info" title="Sem veículos ativos para simulação">
+                Todos os veículos do pátio estão marcados como vendidos no momento.
+              </Alert>
+            )}
+          </>
+        )}
       </Box>
 
-      {/* COUNTER INSPECTION & SIMULATION DRAWER */}
+      {/* REDESIGNED COUNTER NEGOTIATION & CLOSING DRAWER */}
       <Drawer
-        open={inspectedVehicle !== null}
+        open={inspectedVehicle !== null && section !== "calculadora"}
         onOpenChange={(open) => {
           if (!open) setInspectedId(null);
         }}
@@ -566,49 +1266,52 @@ export function SellerDashboard({
         title={
           inspectedVehicle
             ? `${inspectedVehicle.brand} ${inspectedVehicle.model}`
-            : "Detalhes do veículo"
+            : "Atendimento de balcão"
         }
         description={
           inspectedVehicle
-            ? `${inspectedVehicle.version || inspectedVehicle.category} · ${inspectedVehicle.year}`
+            ? `${inspectedVehicle.version || inspectedVehicle.category} · ${inspectedVehicle.year} · ${formatKm(inspectedVehicle.km)}`
             : undefined
         }
         footer={
-          inspectedVehicle ? (
-            <Box className="flex w-full flex-wrap items-center justify-between gap-2">
+          inspectedVehicle && activeSimulation ? (
+            <Box className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <ButtonLink
-                href={buildWhatsAppUrl(
-                  buildVehicleInquiryMessage({
-                    brand: inspectedVehicle.brand,
-                    model: inspectedVehicle.model,
-                    year: inspectedVehicle.year,
-                    price: inspectedVehicle.price,
-                    slug: inspectedVehicle.slug,
-                  })
-                )}
+                href={activeSimulation.whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                variant="secondary"
+                variant="primary"
                 size="sm"
-                startIcon={<WhatsAppIcon className="h-4 w-4 text-emerald-600" aria-hidden="true" />}
+                startIcon={<WhatsAppIcon className="h-4 w-4" aria-hidden="true" />}
               >
-                Abrir WhatsApp
+                Enviar no WhatsApp
               </ButtonLink>
-              <ButtonLink
-                href={`/estoque/${inspectedVehicle.slug}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                variant="tertiary"
-                size="sm"
-                startIcon={<ExternalLinkIcon className="h-4 w-4" aria-hidden="true" />}
-              >
-                Ver página pública
-              </ButtonLink>
+              <Box className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  startIcon={<CopyIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+                  onClick={() => copyProposalText(activeSimulation.proposalText)}
+                >
+                  Copiar proposta
+                </Button>
+                <ButtonLink
+                  href={`/estoque/${inspectedVehicle.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  variant="tertiary"
+                  size="sm"
+                  startIcon={<ExternalLinkIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+                >
+                  Anúncio
+                </ButtonLink>
+              </Box>
             </Box>
           ) : null
         }
       >
-        {inspectedVehicle && drawerEstimate && (
+        {inspectedVehicle && (
           <Box className="space-y-5">
             <Box className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-zinc-200 bg-zinc-950">
               {inspectedVehicle.images[0] ? (
@@ -626,7 +1329,7 @@ export function SellerDashboard({
 
             <Box className="flex items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50 p-4">
               <Box>
-                <Text className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+                <Text className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
                   Valor de venda
                 </Text>
                 <Text className="text-2xl font-extrabold text-zinc-950">
@@ -638,71 +1341,31 @@ export function SellerDashboard({
               </Badge>
             </Box>
 
-            {/* Quick status actions */}
-            <Box className="grid grid-cols-3 gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant={inspectedVehicle.status === "disponivel" ? "primary" : "secondary"}
-                disabled={busyId === inspectedVehicle.id}
-                onClick={() => handleStatusChange(inspectedVehicle.id, "disponivel")}
-              >
-                Disponível
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant={inspectedVehicle.status === "reservado" ? "primary" : "secondary"}
-                disabled={busyId === inspectedVehicle.id}
-                onClick={() => handleStatusChange(inspectedVehicle.id, "reservado")}
-              >
-                Reservar
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="primary"
-                disabled={busyId === inspectedVehicle.id}
-                onClick={() => handleStatusChange(inspectedVehicle.id, "vendido")}
-              >
-                Vendido
-              </Button>
-            </Box>
-
-            {/* Counter financing calculator */}
-            <Box className="space-y-3 rounded-xl border border-zinc-200 bg-white p-4">
+            {/* Unambiguous single status switcher */}
+            <Box className="space-y-1.5">
               <Text className="text-xs font-bold uppercase tracking-wider text-zinc-500">
-                Simulação rápida de balcão (48x · 1,99% a.m.)
+                Atualizar situação no pátio
               </Text>
-              <CurrencyInput
-                label="Entrada do cliente"
-                locale="pt-BR"
-                currency="BRL"
-                value={customDownCents}
-                onValueChange={(_masked, raw) => setCustomDownCents(raw)}
-                onNumericChange={(val) => setCustomDownNumeric(Math.max(0, val))}
-                placeholder="R$ 0,00"
+              <SegmentedControl
+                label="Atualizar situação do veículo"
+                size="sm"
+                fullWidth
+                value={inspectedVehicle.status}
+                onValueChange={(val) =>
+                  handleStatusChange(inspectedVehicle.id, val as VehicleStatus)
+                }
+                options={[
+                  { value: "disponivel", label: "Disponível" },
+                  { value: "reservado", label: "Reservado" },
+                  { value: "vendido", label: "Vendido" },
+                ]}
               />
-              <Box className="flex items-baseline justify-between rounded-lg bg-zinc-950 p-3">
-                <Box>
-                  <Text className="text-[11px] uppercase tracking-wider text-zinc-400">
-                    Financiado
-                  </Text>
-                  <Text className="text-sm font-bold text-white">
-                    {formatPriceBRL(drawerEstimate.financedAmount)}
-                  </Text>
-                </Box>
-                <Box className="text-right">
-                  <Text className="text-[11px] uppercase tracking-wider text-zinc-400">
-                    48x estimadas
-                  </Text>
-                  <Text className="text-base font-extrabold text-white">
-                    {formatPriceBRL(Math.round(drawerEstimate.estimatedInstallment))}/mês
-                  </Text>
-                </Box>
-              </Box>
             </Box>
 
+            {/* Full counter simulator */}
+            {renderSimulatorBlock(inspectedVehicle)}
+
+            {/* Talking points / specs */}
             <DescriptionList className="divide-y divide-zinc-100 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-2 text-xs">
               <Box className="flex justify-between py-2">
                 <DescriptionTerm className="text-zinc-500">Ano / Cor</DescriptionTerm>
@@ -730,12 +1393,29 @@ export function SellerDashboard({
               </Box>
             </DescriptionList>
 
+            {inspectedVehicle.features.length > 0 && (
+              <Box className="space-y-2">
+                <Text className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+                  Argumentos & opcionais do carro
+                </Text>
+                <Box className="flex flex-wrap gap-1.5">
+                  {inspectedVehicle.features.map((feat) => (
+                    <Badge key={feat} tone="neutral" appearance="soft">
+                      {feat}
+                    </Badge>
+                  ))}
+                </Box>
+              </Box>
+            )}
+
             {inspectedVehicle.description && (
               <Box>
                 <Text className="text-xs font-bold uppercase tracking-wider text-zinc-500">
-                  Observações do veículo
+                  Observações comerciais
                 </Text>
-                <Text className="mt-1 text-sm text-zinc-700">{inspectedVehicle.description}</Text>
+                <Text className="mt-1 text-sm text-zinc-700">
+                  {inspectedVehicle.description}
+                </Text>
               </Box>
             )}
           </Box>

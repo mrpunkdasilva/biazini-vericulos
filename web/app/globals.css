@@ -1,6 +1,26 @@
 @import "@opalacorp/ametista/styles.css";
 @import "tailwindcss";
 
+/* Keep portaled Ametista layers (Drawer, ConfirmDialog, Select, Toast) aligned with Biazini palette */
+:root,
+[data-skin="rubi"] {
+  --am-color-background: #ffffff;
+  --am-color-surface: #ffffff;
+  --am-color-surface-muted: #f4f4f5;
+  --am-color-foreground: #09090b;
+  --am-color-muted: #52525b;
+  --am-color-border: #e4e4e7;
+  --am-color-primary: #dc2626;
+  --am-color-primary-hover: #b91c1c;
+  --am-color-primary-active: #991b1b;
+  --am-color-primary-fg: #ffffff;
+  --am-color-secondary: #18181b;
+  --am-color-secondary-hover: #27272a;
+  --am-color-secondary-fg: #ffffff;
+  --am-color-focus: #dc2626;
+  --am-color-backdrop: rgb(9 9 11 / 55%);
+}
+
 html {
   scroll-behavior: smooth;
 }
