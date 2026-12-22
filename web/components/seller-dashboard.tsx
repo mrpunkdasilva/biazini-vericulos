@@ -56,7 +56,6 @@ import type {
   VehicleCategory,
   VehicleStatus,
 } from "@/lib/types";
-import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
 type SellerSection = "vitrine" | "reservados" | "calculadora";
 type CatalogViewMode = "cards" | "tabela";
@@ -158,6 +157,7 @@ export function SellerDashboard({
 
   // Interactive counter financing + trade-in state
   const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
   const [cashDownCents, setCashDownCents] = useState("");
   const [cashDownNumeric, setCashDownNumeric] = useState<number>(0);
   const [tradeInCents, setTradeInCents] = useState("");
@@ -413,12 +413,23 @@ export function SellerDashboard({
       financedAmount: selected.financedAmount,
       estimatedInstallment: selected.estimatedInstallment,
     });
+    const phoneDigits = customerPhone.replace(/\D/g, "");
+    const normalizedCustomerPhone =
+      phoneDigits.length >= 10
+        ? phoneDigits.startsWith("55")
+          ? phoneDigits
+          : `55${phoneDigits}`
+        : "";
+    const customerWhatsAppUrl = normalizedCustomerPhone
+      ? `https://wa.me/${normalizedCustomerPhone}?text=${encodeURIComponent(proposalText)}`
+      : null;
+
     return {
       totalDown,
       selected,
       comparisons,
       proposalText,
-      whatsappUrl: buildWhatsAppUrl(proposalText),
+      customerWhatsAppUrl,
     };
   }, [
     activeNegotiationVehicle,
@@ -426,6 +437,7 @@ export function SellerDashboard({
     tradeInNumeric,
     selectedTerm,
     customerName,
+    customerPhone,
   ]);
 
   const columns: DataTableColumn<Vehicle>[] = useMemo(
@@ -609,12 +621,21 @@ export function SellerDashboard({
           />
         </Box>
 
-        <Input
-          label="Nome do cliente (personaliza o WhatsApp)"
-          value={customerName}
-          onChange={(e) => setCustomerName(e.target.value)}
-          placeholder="Ex.: Carlos Alberto"
-        />
+        <Box className="grid gap-3 sm:grid-cols-2">
+          <Input
+            label="Nome do cliente (opcional)"
+            value={customerName}
+            onChange={(e) => setCustomerName(e.target.value)}
+            placeholder="Ex.: Carlos Alberto"
+          />
+          <Input
+            label="WhatsApp do cliente (opcional)"
+            type="tel"
+            value={customerPhone}
+            onChange={(e) => setCustomerPhone(e.target.value)}
+            placeholder="(11) 99999-9999"
+          />
+        </Box>
 
         {/* Highlight result card */}
         <Box className="rounded-xl bg-zinc-950 p-4 text-white">
@@ -1172,25 +1193,29 @@ export function SellerDashboard({
                   {renderSimulatorBlock(calculatorVehicle)}
 
                   <Box className="flex flex-wrap gap-2 pt-2">
-                    <ButtonLink
-                      href={activeSimulation.whatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      variant="primary"
-                      size="md"
-                      startIcon={<WhatsAppIcon className="h-4 w-4" aria-hidden="true" />}
-                    >
-                      Enviar proposta no WhatsApp
-                    </ButtonLink>
                     <Button
                       type="button"
-                      variant="secondary"
+                      variant="primary"
                       size="md"
+                      className="whitespace-nowrap"
                       startIcon={<CopyIcon className="h-4 w-4" aria-hidden="true" />}
                       onClick={() => copyProposalText(activeSimulation.proposalText)}
                     >
                       Copiar texto da proposta
                     </Button>
+                    {activeSimulation.customerWhatsAppUrl && (
+                      <ButtonLink
+                        href={activeSimulation.customerWhatsAppUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        variant="secondary"
+                        size="md"
+                        className="whitespace-nowrap"
+                        startIcon={<WhatsAppIcon className="h-4 w-4 text-emerald-400" aria-hidden="true" />}
+                      >
+                        Enviar p/ cliente
+                      </ButtonLink>
+                    )}
                   </Box>
                 </Card>
 
@@ -1269,38 +1294,41 @@ export function SellerDashboard({
         }
         footer={
           inspectedVehicle && activeSimulation ? (
-            <Box className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <ButtonLink
-                href={activeSimulation.whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+            <Box className="flex w-full items-center justify-between gap-2">
+              <Button
+                type="button"
                 variant="primary"
                 size="sm"
-                startIcon={<WhatsAppIcon className="h-4 w-4" aria-hidden="true" />}
+                className="flex-1 whitespace-nowrap"
+                startIcon={<CopyIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+                onClick={() => copyProposalText(activeSimulation.proposalText)}
               >
-                Enviar no WhatsApp
-              </ButtonLink>
-              <Box className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  startIcon={<CopyIcon className="h-3.5 w-3.5" aria-hidden="true" />}
-                  onClick={() => copyProposalText(activeSimulation.proposalText)}
-                >
-                  Copiar proposta
-                </Button>
+                Copiar proposta
+              </Button>
+              {activeSimulation.customerWhatsAppUrl && (
                 <ButtonLink
-                  href={`/estoque/${inspectedVehicle.slug}`}
+                  href={activeSimulation.customerWhatsAppUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  variant="tertiary"
+                  variant="secondary"
                   size="sm"
-                  startIcon={<ExternalLinkIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+                  className="whitespace-nowrap"
+                  startIcon={<WhatsAppIcon className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />}
                 >
-                  Anúncio
+                  Enviar p/ cliente
                 </ButtonLink>
-              </Box>
+              )}
+              <ButtonLink
+                href={`/estoque/${inspectedVehicle.slug}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="tertiary"
+                size="sm"
+                className="whitespace-nowrap"
+                startIcon={<ExternalLinkIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+              >
+                Ver anúncio
+              </ButtonLink>
             </Box>
           ) : null
         }
