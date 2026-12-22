@@ -24,7 +24,7 @@ import {
   Text,
   WhatsAppIcon,
 } from "@opalacorp/ametista";
-import { BrandBadge } from "@/components/brand-badge";
+import { VehicleGallery } from "@/components/vehicle-gallery";
 import { formatKm, formatPriceBRL } from "@/lib/format";
 import type { Vehicle } from "@/lib/types";
 import { buildVehicleInquiryMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
@@ -59,26 +59,13 @@ export function VehicleDetailView({ vehicle }: { vehicle: Vehicle }) {
 
         <Box className="grid gap-8 lg:grid-cols-12">
           <Box className="lg:col-span-7">
-            <Card variant="outlined" className="overflow-hidden border-zinc-200">
-              <Box className="flex h-72 items-center justify-center bg-gradient-to-br from-zinc-900 via-zinc-950 to-black sm:h-96">
-                {vehicle.images[0] ? (
-                  <img
-                    src={vehicle.images[0]}
-                    alt={`${title} ${vehicle.year}`}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <Box className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[radial-gradient(circle_at_50%_40%,rgba(220,38,38,0.2),transparent_65%)] p-8 text-center">
-                    <BrandBadge brand={vehicle.brand} size="lg" />
-                    <Text className="text-xs font-semibold uppercase tracking-widest text-zinc-300">
-                      {vehicle.brand} {vehicle.model} · {vehicle.year}
-                    </Text>
-                    <Text className="text-xs text-zinc-500">
-                      Fotos reais disponíveis diretamente pelo WhatsApp da loja
-                    </Text>
-                  </Box>
-                )}
-              </Box>
+            <Card variant="outlined" className="border-zinc-200 bg-white p-3 sm:p-4">
+              <VehicleGallery
+                images={vehicle.images}
+                brand={vehicle.brand}
+                model={vehicle.model}
+                year={vehicle.year}
+              />
             </Card>
 
             {vehicle.description && (

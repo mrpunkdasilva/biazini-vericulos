@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRightIcon,
   Badge,
@@ -9,7 +9,10 @@ import {
   ButtonLink,
   Card,
   CarIcon,
+  CheckIcon,
+  ColumnsIcon,
   Container,
+  CopyIcon,
   DescriptionDetails,
   DescriptionList,
   DescriptionTerm,
@@ -31,8 +34,10 @@ import {
   Text,
   TruckIcon,
   WhatsAppIcon,
+  useToast,
 } from "@opalacorp/ametista";
 import { BrandBadge } from "@/components/brand-badge";
+import { VehicleCompareDrawer } from "@/components/vehicle-compare-drawer";
 import { formatKm, formatPriceBRL } from "@/lib/format";
 import type {
   PriceRangeKey,
@@ -81,6 +86,7 @@ function matchesPriceFilter(vehicle: Vehicle, filter: PriceRangeKey): boolean {
 }
 
 export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
+  const { toast } = useToast();
   const [priceFilter, setPriceFilter] = useState<PriceRangeKey>("all");
   const [categoryFilter, setCategoryFilter] = useState<"Todas" | VehicleCategory>("Todas");
   const [brandFilter, setBrandFilter] = useState<string>("Todas");
@@ -91,6 +97,120 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
   const [fuelFilter, setFuelFilter] = useState<"Todos" | VehicleFuel>("Todos");
   const [sortBy, setSortBy] = useState<SortOption>("recent");
   const [searchTerm, setSearchTerm] = useState("");
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [compareOpen, setCompareOpen] = useState(false);
+
+  // Hydrate filters from shareable query parameters on initial client load
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const faixa = params.get("faixa");
+    const categoria = params.get("categoria");
+    const marca = params.get("marca");
+    const ano = params.get("ano");
+    const cambio = params.get("cambio");
+    const combustivel = params.get("combustivel");
+    const ordem = params.get("ordem");
+    const q = params.get("q");
+
+    if (
+      faixa === "up-to-55k" ||
+      faixa === "55k-to-80k" ||
+      faixa === "above-80k"
+    ) {
+      setPriceFilter(faixa);
+    }
+    if (
+      categoria === "Hatch" ||
+      categoria === "Sedan" ||
+      categoria === "SUV" ||
+      categoria === "Utilitário"
+    ) {
+      setCategoryFilter(categoria);
+    }
+    if (marca) setBrandFilter(marca);
+    if (ano) setYearFilter(ano);
+    if (cambio === "Manual" || cambio === "Automático") {
+      setTransmissionFilter(cambio);
+    }
+    if (
+      combustivel === "Flex" ||
+      combustivel === "Diesel" ||
+      combustivel === "Gasolina" ||
+      combustivel === "Elétrico"
+    ) {
+      setFuelFilter(combustivel);
+    }
+    if (
+      ordem === "price-asc" ||
+      ordem === "price-desc" ||
+      ordem === "km-asc" ||
+      ordem === "year-desc"
+    ) {
+      setSortBy(ordem);
+    }
+    if (q) setSearchTerm(q);
+  }, []);
+
+  // Keep current URL synchronized for easy copying/bookmarking (US-06)
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (priceFilter !== "all") params.set("faixa", priceFilter);
+    if (categoryFilter !== "Todas") params.set("categoria", categoryFilter);
+    if (brandFilter !== "Todas") params.set("marca", brandFilter);
+    if (yearFilter !== "Todos") params.set("ano", yearFilter);
+    if (transmissionFilter !== "Todos") params.set("cambio", transmissionFilter);
+    if (fuelFilter !== "Todos") params.set("combustivel", fuelFilter);
+    if (sortBy !== "recent") params.set("ordem", sortBy);
+    if (searchTerm.trim()) params.set("q", searchTerm.trim());
+
+    const qs = params.toString();
+    const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+    window.history.replaceState(null, "", nextUrl);
+  }, [
+    priceFilter,
+    categoryFilter,
+    brandFilter,
+    yearFilter,
+    transmissionFilter,
+    fuelFilter,
+    sortBy,
+    searchTerm,
+  ]);
+
+  function toggleCompare(id: string) {
+    setCompareIds((prev) => {
+      if (prev.includes(id)) {
+        return prev.filter((item) => item !== id);
+      }
+      if (prev.length >= 3) {
+        toast({
+          message: "Você pode comparar até 3 veículos por vez.",
+        });
+        return prev;
+      }
+      return [...prev, id];
+    });
+  }
+
+  async function handleCopyFilteredLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast({ message: "Link desta busca copiado para compartilhar." });
+    } catch {
+      toast({
+        message: "Não foi possível copiar automaticamente. Copie o endereço do navegador.",
+        tone: "danger",
+      });
+    }
+  }
+
+  const comparedVehicles = useMemo(
+    () =>
+      compareIds
+        .map((id) => vehicles.find((v) => v.id === id))
+        .filter((v): v is Vehicle => Boolean(v)),
+    [compareIds, vehicles]
+  );
 
   const availableBrands = useMemo(
     () => Array.from(new Set(vehicles.map((v) => v.brand))).sort((a, b) => a.localeCompare(b)),
@@ -333,17 +453,39 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
               {filteredVehicles.length}{" "}
               {filteredVehicles.length === 1 ? "veículo encontrado" : "veículos encontrados"}
             </Text>
-            {hasActiveFilters && (
+            <Box className="flex flex-wrap items-center gap-3">
+              {comparedVehicles.length > 0 && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  startIcon={<ColumnsIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+                  onClick={() => setCompareOpen(true)}
+                >
+                  Comparar ({comparedVehicles.length}/3)
+                </Button>
+              )}
               <Button
                 type="button"
-                variant="link"
+                variant="tertiary"
                 size="sm"
-                startIcon={<RotateCcwIcon className="h-3.5 w-3.5" aria-hidden="true" />}
-                onClick={clearAllFilters}
+                startIcon={<CopyIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+                onClick={handleCopyFilteredLink}
               >
-                Limpar todos os filtros
+                Copiar link da busca
               </Button>
-            )}
+              {hasActiveFilters && (
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  startIcon={<RotateCcwIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+                  onClick={clearAllFilters}
+                >
+                  Limpar todos os filtros
+                </Button>
+              )}
+            </Box>
           </Box>
         </Card>
 
@@ -518,6 +660,25 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
                       >
                         Ver detalhes do veículo
                       </ButtonLink>
+                      <Button
+                        type="button"
+                        variant={compareIds.includes(vehicle.id) ? "primary" : "tertiary"}
+                        size="sm"
+                        fullWidth
+                        className="whitespace-nowrap"
+                        startIcon={
+                          compareIds.includes(vehicle.id) ? (
+                            <CheckIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          ) : (
+                            <ColumnsIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          )
+                        }
+                        onClick={() => toggleCompare(vehicle.id)}
+                      >
+                        {compareIds.includes(vehicle.id)
+                          ? "Selecionado p/ comparar"
+                          : "Comparar"}
+                      </Button>
                     </Box>
                   </Box>
                 </Card>
@@ -526,6 +687,17 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
           </Box>
         )}
       </Container>
+
+      <VehicleCompareDrawer
+        open={compareOpen}
+        onOpenChange={setCompareOpen}
+        vehicles={comparedVehicles}
+        onRemove={(id) => setCompareIds((prev) => prev.filter((item) => item !== id))}
+        onClear={() => {
+          setCompareIds([]);
+          setCompareOpen(false);
+        }}
+      />
     </Region>
   );
 }
