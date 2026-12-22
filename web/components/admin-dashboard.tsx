@@ -417,7 +417,10 @@ export function AdminDashboard({
 
         if (!response.ok) {
           const err = (await response.json().catch(() => ({}))) as { error?: string };
-          const msg = err.error ?? "Erro ao enviar foto.";
+          const msg =
+            response.status === 401
+              ? "Sessão expirada ou não autorizada. Faça login novamente no painel para enviar fotos."
+              : (err.error ?? "Erro ao enviar foto.");
           setUploadFiles((prev) =>
             prev.map((f) =>
               f.id === item.id ? { ...f, status: "error", errorMessage: msg, progress: 0 } : f

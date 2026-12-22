@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   createVehicle,
   deleteVehicle,
@@ -11,8 +11,23 @@ import {
 } from "@/lib/inventory";
 
 const INVENTORY_FILE = path.join(process.cwd(), "data", "inventory.json");
+let ORIGINAL_INVENTORY_BACKUP: string | null = null;
 
 describe("inventory store", () => {
+  beforeAll(() => {
+    ORIGINAL_INVENTORY_BACKUP = fs.existsSync(INVENTORY_FILE)
+      ? fs.readFileSync(INVENTORY_FILE, "utf-8")
+      : null;
+  });
+
+  afterAll(() => {
+    if (ORIGINAL_INVENTORY_BACKUP !== null) {
+      fs.writeFileSync(INVENTORY_FILE, ORIGINAL_INVENTORY_BACKUP, "utf-8");
+    } else if (fs.existsSync(INVENTORY_FILE)) {
+      fs.unlinkSync(INVENTORY_FILE);
+    }
+    resetMemoryStoreForTests();
+  });
   beforeEach(() => {
     resetMemoryStoreForTests();
     if (fs.existsSync(INVENTORY_FILE)) {

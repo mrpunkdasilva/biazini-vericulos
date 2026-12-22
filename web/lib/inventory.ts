@@ -10,10 +10,6 @@ const DATA_FILE_PATH = path.join(process.cwd(), "data", "inventory.json");
 let memoryStore: Vehicle[] | null = null;
 
 function readInventory(): Vehicle[] {
-  if (memoryStore) {
-    return memoryStore;
-  }
-
   try {
     if (fs.existsSync(DATA_FILE_PATH)) {
       const raw = fs.readFileSync(DATA_FILE_PATH, "utf-8");
@@ -22,7 +18,9 @@ function readInventory(): Vehicle[] {
       return parsed;
     }
   } catch {
-    // Fallback to seed in read-only environments
+    if (memoryStore) {
+      return memoryStore;
+    }
   }
 
   const seeded = structuredClone(SEED_VEHICLES);

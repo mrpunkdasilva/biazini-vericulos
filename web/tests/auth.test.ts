@@ -17,11 +17,15 @@ const SESSIONS_FILE = path.join(process.cwd(), "data", "sessions.json");
 const USERS_FILE = path.join(process.cwd(), "data", "users.json");
 const ORIGINAL_ENV = { ...process.env };
 let ORIGINAL_USERS_BACKUP: string | null = null;
+let ORIGINAL_SESSIONS_BACKUP: string | null = null;
 
 describe("admin and seller session tokens + RBAC credentials", () => {
   beforeAll(() => {
     ORIGINAL_USERS_BACKUP = fs.existsSync(USERS_FILE)
       ? fs.readFileSync(USERS_FILE, "utf-8")
+      : null;
+    ORIGINAL_SESSIONS_BACKUP = fs.existsSync(SESSIONS_FILE)
+      ? fs.readFileSync(SESSIONS_FILE, "utf-8")
       : null;
   });
 
@@ -31,7 +35,13 @@ describe("admin and seller session tokens + RBAC credentials", () => {
     } else if (fs.existsSync(USERS_FILE)) {
       fs.unlinkSync(USERS_FILE);
     }
+    if (ORIGINAL_SESSIONS_BACKUP !== null) {
+      fs.writeFileSync(SESSIONS_FILE, ORIGINAL_SESSIONS_BACKUP, { encoding: "utf-8", mode: 0o600 });
+    } else if (fs.existsSync(SESSIONS_FILE)) {
+      fs.unlinkSync(SESSIONS_FILE);
+    }
     resetUsersStoreForTests();
+    resetSessionsForTests();
   });
 
   beforeEach(() => {

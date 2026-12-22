@@ -41,10 +41,6 @@ export function toPublicUser(user: AppUser): PublicUser {
 }
 
 function readUsers(): AppUser[] {
-  if (memoryUsers) {
-    return memoryUsers;
-  }
-
   try {
     if (fs.existsSync(USERS_FILE_PATH)) {
       const raw = fs.readFileSync(USERS_FILE_PATH, "utf-8");
@@ -52,12 +48,12 @@ function readUsers(): AppUser[] {
       memoryUsers = parsed;
       return parsed;
     }
+    memoryUsers = [];
+    return [];
   } catch {
-    // Fallback to empty array in read-only environments
+    // Fallback to in-memory store in read-only environments
+    return memoryUsers ?? [];
   }
-
-  memoryUsers = [];
-  return [];
 }
 
 function writeUsers(users: AppUser[]): void {

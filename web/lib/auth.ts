@@ -70,10 +70,6 @@ function timingSafeEqualString(a: string, b: string): boolean {
 
 function readSessions(): StoredSession[] {
   const now = Date.now();
-  if (memorySessions) {
-    return memorySessions.filter((s) => s.expiresAt > now);
-  }
-
   try {
     if (fs.existsSync(SESSIONS_FILE_PATH)) {
       const raw = fs.readFileSync(SESSIONS_FILE_PATH, "utf-8");
@@ -82,12 +78,12 @@ function readSessions(): StoredSession[] {
       memorySessions = active;
       return active;
     }
+    memorySessions = [];
+    return [];
   } catch {
     // Fallback to in-memory sessions in read-only environments
+    return (memorySessions ?? []).filter((s) => s.expiresAt > now);
   }
-
-  memorySessions = [];
-  return [];
 }
 
 function writeSessions(sessions: StoredSession[]): void {
