@@ -130,8 +130,8 @@ export function AdminLoginForm() {
                 Entrar no painel
               </Heading>
               <Text className="mt-1 text-sm text-zinc-500">
-                Informe suas credenciais de administrador para gerenciar o estoque da Biazini
-                Veículos.
+                Informe suas credenciais de administrador ou vendedor para acessar o sistema da
+                Biazini Veículos.
               </Text>
             </Box>
 
