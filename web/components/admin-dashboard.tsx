@@ -38,6 +38,7 @@ import {
   SegmentedControl,
   Select,
   ShieldCheckIcon,
+  SidebarIcon,
   SidebarNav,
   Span,
   Text,
@@ -92,6 +93,8 @@ export function AdminDashboard({
   const { toast } = useToast();
 
   const [section, setSection] = useState<AdminSection>("overview");
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [vehicles, setVehicles] = useState<Vehicle[]>(initialVehicles);
   const [users, setUsers] = useState<PublicUser[]>(initialUsers);
   const [statusFilter, setStatusFilter] = useState<string>("todos");
@@ -1050,12 +1053,30 @@ export function AdminDashboard({
       sidebarLabel="Menu administrativo"
       mobileToggleLabel="Abrir menu"
       mobileCloseLabel="Fechar menu"
+      sidebarOpen={mobileSidebarOpen}
+      onSidebarOpenChange={setMobileSidebarOpen}
       headerClassName="border-b border-zinc-200 bg-white"
-      sidebarClassName="lg:block! lg:sticky! lg:top-16! lg:self-start! lg:h-[calc(100dvh-4rem)]! overflow-x-clip border-r border-zinc-200 bg-white lg:[&>div]:flex lg:[&>div]:h-full! lg:[&>div]:max-h-full! lg:[&>div]:flex-col lg:[&>div]:p-0!"
+      sidebarClassName={
+        desktopSidebarOpen
+          ? "lg:block! lg:sticky! lg:top-16! lg:self-start! lg:h-[calc(100dvh-4rem)]! overflow-x-clip border-r border-zinc-200 bg-white lg:[&>div]:flex lg:[&>div]:h-full! lg:[&>div]:max-h-full! lg:[&>div]:flex-col lg:[&>div]:p-0!"
+          : "hidden!"
+      }
       mainClassName="bg-zinc-50/70"
       header={
         <Box className="flex w-full items-center justify-between gap-4">
           <Box className="flex items-center gap-3">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="hidden! lg:inline-flex! min-h-10 min-w-10 px-0!"
+              aria-expanded={desktopSidebarOpen}
+              aria-label={desktopSidebarOpen ? "Fechar menu lateral" : "Abrir menu lateral"}
+              title={desktopSidebarOpen ? "Fechar menu" : "Abrir menu"}
+              onClick={() => setDesktopSidebarOpen((prev) => !prev)}
+            >
+              <SidebarIcon className="h-4 w-4" aria-hidden="true" />
+            </Button>
             <img
               src="/icon.jpeg"
               alt="Biazini Veículos"
@@ -1100,6 +1121,7 @@ export function AdminDashboard({
         <SidebarNav
           label="Navegação do painel"
           activeId={section}
+          onNavigate={() => setMobileSidebarOpen(false)}
           className="w-full! h-full! flex-1 justify-between border-r-0! [&>div:first-child]:flex-1 [&>div:first-child]:gap-6 [&>div:first-child]:overflow-y-auto [&>div:first-child]:p-4 [&>div:last-child]:mt-auto [&>div:last-child]:p-4"
           sections={[
             {
