@@ -187,9 +187,10 @@ export function VehicleDetailView({ vehicle }: { vehicle: Vehicle }) {
                     variant="primary"
                     size="lg"
                     fullWidth
-                    startIcon={<WhatsAppIcon className="h-4 w-4" aria-hidden="true" />}
+                    className="justify-center whitespace-nowrap text-center"
+                    startIcon={<WhatsAppIcon className="h-4 w-4 shrink-0" aria-hidden="true" />}
                   >
-                    Tenho interesse no WhatsApp
+                    Chamar no WhatsApp
                   </ButtonLink>
                 )}
 
@@ -198,8 +199,9 @@ export function VehicleDetailView({ vehicle }: { vehicle: Vehicle }) {
                   variant="secondary"
                   size="md"
                   fullWidth
+                  className="justify-center whitespace-nowrap text-center"
                 >
-                  Simular financiamento ou troca
+                  Simular financiamento
                 </ButtonLink>
               </Box>
 
