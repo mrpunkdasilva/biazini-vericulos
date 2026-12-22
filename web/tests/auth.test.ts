@@ -1,6 +1,7 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   createSessionToken,
   resetSessionsForTests,
@@ -13,60 +14,26 @@ import {
 import { checkLoginRateLimit, resetLoginRateLimit } from "@/lib/rate-limit";
 import { createUser, resetUsersStoreForTests } from "@/lib/users";
 
-const SESSIONS_FILE = path.join(process.cwd(), "data", "sessions.json");
-const USERS_FILE = path.join(process.cwd(), "data", "users.json");
 const ORIGINAL_ENV = { ...process.env };
-let ORIGINAL_USERS_BACKUP: string | null = null;
-let ORIGINAL_SESSIONS_BACKUP: string | null = null;
+let tempDataDir = "";
 
 describe("admin and seller session tokens + RBAC credentials", () => {
-  beforeAll(() => {
-    ORIGINAL_USERS_BACKUP = fs.existsSync(USERS_FILE)
-      ? fs.readFileSync(USERS_FILE, "utf-8")
-      : null;
-    ORIGINAL_SESSIONS_BACKUP = fs.existsSync(SESSIONS_FILE)
-      ? fs.readFileSync(SESSIONS_FILE, "utf-8")
-      : null;
-  });
-
-  afterAll(() => {
-    if (ORIGINAL_USERS_BACKUP !== null) {
-      fs.writeFileSync(USERS_FILE, ORIGINAL_USERS_BACKUP, { encoding: "utf-8", mode: 0o600 });
-    } else if (fs.existsSync(USERS_FILE)) {
-      fs.unlinkSync(USERS_FILE);
-    }
-    if (ORIGINAL_SESSIONS_BACKUP !== null) {
-      fs.writeFileSync(SESSIONS_FILE, ORIGINAL_SESSIONS_BACKUP, { encoding: "utf-8", mode: 0o600 });
-    } else if (fs.existsSync(SESSIONS_FILE)) {
-      fs.unlinkSync(SESSIONS_FILE);
-    }
-    resetUsersStoreForTests();
-    resetSessionsForTests();
-  });
-
   beforeEach(() => {
+    tempDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "biazini-auth-test-"));
+    process.env.BIAZINI_DATA_DIR = tempDataDir;
     process.env.ADMIN_EMAIL = "admin@biaziniveiculos.com.br";
     process.env.ADMIN_PASSWORD = "TestStrong#Password2026";
     process.env.AUTH_SECRET = "test-secret-with-at-least-32-characters-1234";
     resetSessionsForTests();
     resetUsersStoreForTests();
-    if (fs.existsSync(SESSIONS_FILE)) {
-      fs.unlinkSync(SESSIONS_FILE);
-    }
-    if (fs.existsSync(USERS_FILE)) {
-      fs.unlinkSync(USERS_FILE);
-    }
   });
 
   afterEach(() => {
     process.env = { ...ORIGINAL_ENV };
     resetSessionsForTests();
     resetUsersStoreForTests();
-    if (fs.existsSync(SESSIONS_FILE)) {
-      fs.unlinkSync(SESSIONS_FILE);
-    }
-    if (fs.existsSync(USERS_FILE)) {
-      fs.unlinkSync(USERS_FILE);
+    if (tempDataDir) {
+      fs.rmSync(tempDataDir, { recursive: true, force: true });
     }
   });
 
@@ -78,7 +45,7 @@ describe("admin and seller session tokens + RBAC credentials", () => {
     expect(session?.expiresAt).toBeGreaterThan(Date.now());
 
     // Ensure raw token is never stored in disk file
-    const rawFile = fs.readFileSync(SESSIONS_FILE, "utf-8");
+    const rawFile = fs.readFileSync(path.join(tempDataDir, "sessions.json"), "utf-8");
     expect(rawFile).not.toContain(token);
     expect(rawFile).toContain("idHash");
   });

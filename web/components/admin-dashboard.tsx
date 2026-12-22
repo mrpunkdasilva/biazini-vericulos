@@ -1736,8 +1736,20 @@ export function AdminDashboard({
             <PageHeader
               eyebrow="Multiusuário & Segurança"
               title="Vendedores e acessos"
-              description="Cadastre contas individuais de vendedores para atendimento de balcão sem expor capital do pátio, exclusões ou cadastros financeiros."
+              description="Cadastre contas individuais de vendedores para atendimento de balcão em /vendedor sem expor capital do pátio, exclusões ou cadastros financeiros."
               bordered
+              actions={
+                <ButtonLink
+                  href="/vendedor"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  variant="secondary"
+                  size="sm"
+                  startIcon={<ExternalLinkIcon className="h-4 w-4" aria-hidden="true" />}
+                >
+                  Abrir visão do vendedor (/vendedor)
+                </ButtonLink>
+              }
             />
 
             <KpiGrid

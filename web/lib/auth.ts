@@ -7,7 +7,13 @@ import { findUserByEmail, verifyPasswordHash } from "@/lib/users";
 
 export const SESSION_COOKIE_NAME = "biazini_admin_session";
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
-const SESSIONS_FILE_PATH = path.join(process.cwd(), "data", "sessions.json");
+
+function getSessionsFilePath(): string {
+  return path.join(
+    process.env.BIAZINI_DATA_DIR || path.join(process.cwd(), "data"),
+    "sessions.json"
+  );
+}
 
 interface StoredSession {
   idHash: string;
@@ -70,9 +76,10 @@ function timingSafeEqualString(a: string, b: string): boolean {
 
 function readSessions(): StoredSession[] {
   const now = Date.now();
+  const sessionsFilePath = getSessionsFilePath();
   try {
-    if (fs.existsSync(SESSIONS_FILE_PATH)) {
-      const raw = fs.readFileSync(SESSIONS_FILE_PATH, "utf-8");
+    if (fs.existsSync(sessionsFilePath)) {
+      const raw = fs.readFileSync(sessionsFilePath, "utf-8");
       const parsed = JSON.parse(raw) as StoredSession[];
       const active = parsed.filter((s) => s.expiresAt > now);
       memorySessions = active;
@@ -90,9 +97,10 @@ function writeSessions(sessions: StoredSession[]): void {
   const now = Date.now();
   const active = sessions.filter((s) => s.expiresAt > now);
   memorySessions = active;
+  const sessionsFilePath = getSessionsFilePath();
   try {
-    fs.mkdirSync(path.dirname(SESSIONS_FILE_PATH), { recursive: true });
-    fs.writeFileSync(SESSIONS_FILE_PATH, JSON.stringify(active, null, 2), {
+    fs.mkdirSync(path.dirname(sessionsFilePath), { recursive: true });
+    fs.writeFileSync(sessionsFilePath, JSON.stringify(active, null, 2), {
       encoding: "utf-8",
       mode: 0o600,
     });

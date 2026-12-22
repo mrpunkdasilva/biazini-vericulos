@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AdminDashboard } from "@/components/admin-dashboard";
-import { SellerDashboard } from "@/components/seller-dashboard";
 import { getServerSession } from "@/lib/auth";
 import { listVehicles } from "@/lib/inventory";
 import { listUsers } from "@/lib/users";
@@ -9,7 +8,7 @@ import { listUsers } from "@/lib/users";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Painel — Biazini Veículos",
+  title: "Painel Administrativo — Biazini Veículos",
   robots: { index: false, follow: false },
 };
 
@@ -19,18 +18,17 @@ export default async function AdminPage() {
     redirect("/admin/login");
   }
 
-  if (session.role === "admin") {
-    const vehicles = listVehicles({ includeSold: true });
-    const users = listUsers();
-    return (
-      <AdminDashboard
-        initialVehicles={vehicles}
-        initialUsers={users}
-        session={session}
-      />
-    );
+  if (session.role !== "admin") {
+    redirect("/vendedor");
   }
 
-  const activeVehicles = listVehicles({ includeSold: false });
-  return <SellerDashboard initialVehicles={activeVehicles} session={session} />;
+  const vehicles = listVehicles({ includeSold: true });
+  const users = listUsers();
+  return (
+    <AdminDashboard
+      initialVehicles={vehicles}
+      initialUsers={users}
+      session={session}
+    />
+  );
 }

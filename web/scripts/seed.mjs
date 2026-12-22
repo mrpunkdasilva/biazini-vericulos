@@ -328,13 +328,14 @@ fs.writeFileSync(usersPath, JSON.stringify(existingUsers, null, 2), {
 console.log(`Seeded/synced ${existingUsers.length} user(s) into data/users.json.`);
 
 console.log("\nLocal backoffice accounts ready:");
-console.log("  URL:         http://localhost:3101/admin/login");
+console.log("  Admin URL:   http://localhost:3101/admin/login");
 console.log(`  Admin Email: ${adminEmail}`);
 if (generatedAdminPassword) {
   console.log(`  Admin Pass:  ${generatedAdminPassword}  (new strong password saved to .env.local)`);
 } else {
   console.log("  Admin Pass:  (kept existing strong password in .env.local; pass --rotate-password to regenerate)");
 }
+console.log("  Seller URL:  http://localhost:3101/vendedor/login");
 console.log(`  Seller Email:${sellerEmail}`);
 if (generatedSellerPassword) {
   console.log(`  Seller Pass: ${generatedSellerPassword}  (new strong password saved to .env.local)`);

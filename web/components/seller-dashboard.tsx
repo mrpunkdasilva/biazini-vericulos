@@ -194,13 +194,13 @@ export function SellerDashboard({
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/admin/login");
+    router.push("/vendedor/login");
     router.refresh();
   }
 
   async function handleRevokeAllSessions() {
     await fetch("/api/auth/session", { method: "DELETE" });
-    router.push("/admin/login");
+    router.push("/vendedor/login");
     router.refresh();
   }
 

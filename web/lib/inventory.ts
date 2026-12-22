@@ -5,14 +5,20 @@ import { SEED_VEHICLES } from "@/data/seed-vehicles";
 import { slugifyVehicle } from "@/lib/format";
 import type { CreateVehicleInput, UpdateVehicleInput, Vehicle } from "@/lib/types";
 
-const DATA_FILE_PATH = path.join(process.cwd(), "data", "inventory.json");
+function getInventoryFilePath(): string {
+  return path.join(
+    process.env.BIAZINI_DATA_DIR || path.join(process.cwd(), "data"),
+    "inventory.json"
+  );
+}
 
 let memoryStore: Vehicle[] | null = null;
 
 function readInventory(): Vehicle[] {
+  const dataFilePath = getInventoryFilePath();
   try {
-    if (fs.existsSync(DATA_FILE_PATH)) {
-      const raw = fs.readFileSync(DATA_FILE_PATH, "utf-8");
+    if (fs.existsSync(dataFilePath)) {
+      const raw = fs.readFileSync(dataFilePath, "utf-8");
       const parsed = JSON.parse(raw) as Vehicle[];
       memoryStore = parsed;
       return parsed;
@@ -30,9 +36,10 @@ function readInventory(): Vehicle[] {
 
 function writeInventory(vehicles: Vehicle[]): void {
   memoryStore = vehicles;
+  const dataFilePath = getInventoryFilePath();
   try {
-    fs.mkdirSync(path.dirname(DATA_FILE_PATH), { recursive: true });
-    fs.writeFileSync(DATA_FILE_PATH, JSON.stringify(vehicles, null, 2), "utf-8");
+    fs.mkdirSync(path.dirname(dataFilePath), { recursive: true });
+    fs.writeFileSync(dataFilePath, JSON.stringify(vehicles, null, 2), "utf-8");
   } catch {
     // Keep memoryStore active if filesystem is read-only (e.g. serverless)
   }

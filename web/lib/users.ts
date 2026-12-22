@@ -3,7 +3,12 @@ import fs from "node:fs";
 import path from "node:path";
 import type { AppUser, PublicUser, UserRole } from "@/lib/types";
 
-const USERS_FILE_PATH = path.join(process.cwd(), "data", "users.json");
+function getUsersFilePath(): string {
+  return path.join(
+    process.env.BIAZINI_DATA_DIR || path.join(process.cwd(), "data"),
+    "users.json"
+  );
+}
 
 let memoryUsers: AppUser[] | null = null;
 
@@ -41,9 +46,10 @@ export function toPublicUser(user: AppUser): PublicUser {
 }
 
 function readUsers(): AppUser[] {
+  const usersFilePath = getUsersFilePath();
   try {
-    if (fs.existsSync(USERS_FILE_PATH)) {
-      const raw = fs.readFileSync(USERS_FILE_PATH, "utf-8");
+    if (fs.existsSync(usersFilePath)) {
+      const raw = fs.readFileSync(usersFilePath, "utf-8");
       const parsed = JSON.parse(raw) as AppUser[];
       memoryUsers = parsed;
       return parsed;
@@ -58,9 +64,10 @@ function readUsers(): AppUser[] {
 
 function writeUsers(users: AppUser[]): void {
   memoryUsers = users;
+  const usersFilePath = getUsersFilePath();
   try {
-    fs.mkdirSync(path.dirname(USERS_FILE_PATH), { recursive: true });
-    fs.writeFileSync(USERS_FILE_PATH, JSON.stringify(users, null, 2), {
+    fs.mkdirSync(path.dirname(usersFilePath), { recursive: true });
+    fs.writeFileSync(usersFilePath, JSON.stringify(users, null, 2), {
       encoding: "utf-8",
       mode: 0o600,
     });

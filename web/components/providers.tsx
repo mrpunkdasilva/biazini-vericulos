@@ -32,19 +32,20 @@ const BIAZINI_THEME_TOKENS: ThemeTokens = {
 
 export function Providers({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const isAdminPanel = pathname === "/admin";
-  const isAdminRoute = pathname?.startsWith("/admin") ?? false;
+  const isShellPanel = pathname === "/admin" || pathname === "/vendedor";
+  const isBackofficeRoute =
+    (pathname?.startsWith("/admin") ?? false) || (pathname?.startsWith("/vendedor") ?? false);
 
   return (
     <AmetistaProvider skin="rubi" density="comfortable" tokens={BIAZINI_THEME_TOKENS}>
       <Box className="flex min-h-screen flex-col">
-        {!isAdminRoute && <Header />}
-        {isAdminPanel ? (
+        {!isBackofficeRoute && <Header />}
+        {isShellPanel ? (
           children
         ) : (
           <Main className="flex flex-1 flex-col">{children}</Main>
         )}
-        {!isAdminRoute && <Footer />}
+        {!isBackofficeRoute && <Footer />}
       </Box>
     </AmetistaProvider>
   );

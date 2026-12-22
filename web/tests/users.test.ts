@@ -1,6 +1,7 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { verifyUserCredentials } from "@/lib/auth";
 import {
   createUser,
@@ -15,36 +16,21 @@ import {
 } from "@/lib/users";
 import { validateCreateUserInput, validateUpdateUserInput } from "@/lib/validation";
 
-const USERS_FILE = path.join(process.cwd(), "data", "users.json");
-let ORIGINAL_USERS_BACKUP: string | null = null;
+const ORIGINAL_ENV = { ...process.env };
+let tempDataDir = "";
 
 describe("multi-tenant users store, scrypt hashing, and validation", () => {
-  beforeAll(() => {
-    ORIGINAL_USERS_BACKUP = fs.existsSync(USERS_FILE)
-      ? fs.readFileSync(USERS_FILE, "utf-8")
-      : null;
-  });
-
-  afterAll(() => {
-    if (ORIGINAL_USERS_BACKUP !== null) {
-      fs.writeFileSync(USERS_FILE, ORIGINAL_USERS_BACKUP, { encoding: "utf-8", mode: 0o600 });
-    } else if (fs.existsSync(USERS_FILE)) {
-      fs.unlinkSync(USERS_FILE);
-    }
-    resetUsersStoreForTests();
-  });
-
   beforeEach(() => {
+    tempDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "biazini-users-test-"));
+    process.env.BIAZINI_DATA_DIR = tempDataDir;
     resetUsersStoreForTests();
-    if (fs.existsSync(USERS_FILE)) {
-      fs.unlinkSync(USERS_FILE);
-    }
   });
 
   afterEach(() => {
+    process.env = { ...ORIGINAL_ENV };
     resetUsersStoreForTests();
-    if (fs.existsSync(USERS_FILE)) {
-      fs.unlinkSync(USERS_FILE);
+    if (tempDataDir) {
+      fs.rmSync(tempDataDir, { recursive: true, force: true });
     }
   });
 

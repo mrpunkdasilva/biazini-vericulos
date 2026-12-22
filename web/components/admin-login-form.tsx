@@ -21,12 +21,16 @@ import {
   Text,
 } from "@opalacorp/ametista";
 
-export function AdminLoginForm() {
+import type { UserRole } from "@/lib/types";
+
+export function AdminLoginForm({ portal = "admin" }: { portal?: "admin" | "vendedor" }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const isSellerPortal = portal === "vendedor";
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -50,7 +54,9 @@ export function AdminLoginForm() {
         return;
       }
 
-      router.push("/admin");
+      const data = (await response.json()) as { role?: UserRole };
+      const targetPath = data.role === "admin" && !isSellerPortal ? "/admin" : "/vendedor";
+      router.push(targetPath);
       router.refresh();
     } catch {
       setError("Erro de conexão ao tentar entrar.");
@@ -80,10 +86,12 @@ export function AdminLoginForm() {
               </Box>
               <Badge tone="danger" appearance="soft">
                 <LockIcon className="mr-1.5 inline h-3.5 w-3.5" aria-hidden="true" />
-                Gestão de estoque
+                {isSellerPortal ? "Balcão de vendas" : "Gestão de estoque"}
               </Badge>
               <Heading level={2} className="mt-4 text-xl font-bold text-white">
-                Controle rápido pelo celular ou computador
+                {isSellerPortal
+                  ? "Atendimento ágil ao cliente direto do balcão"
+                  : "Controle rápido pelo celular ou computador"}
               </Heading>
               <List className="mt-4 space-y-2.5">
                 <ListItem className="flex items-start gap-2">
@@ -127,11 +135,12 @@ export function AdminLoginForm() {
           <Box className="flex flex-col justify-center p-8 lg:col-span-7 lg:p-10">
             <Box className="mb-6">
               <Heading level={1} className="text-2xl font-extrabold tracking-tight text-zinc-950">
-                Entrar no painel
+                {isSellerPortal ? "Entrar no balcão" : "Entrar no painel"}
               </Heading>
               <Text className="mt-1 text-sm text-zinc-500">
-                Informe suas credenciais de administrador ou vendedor para acessar o sistema da
-                Biazini Veículos.
+                {isSellerPortal
+                  ? "Informe seu acesso de vendedor para consultar o pátio, simular parcelas e reservar veículos."
+                  : "Informe suas credenciais de administrador ou vendedor para acessar o sistema da Biazini Veículos."}
               </Text>
             </Box>
 
@@ -144,7 +153,11 @@ export function AdminLoginForm() {
                 required
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                placeholder="admin@biaziniveiculos.com.br"
+                placeholder={
+                  isSellerPortal
+                    ? "vendedor@biaziniveiculos.com.br"
+                    : "admin@biaziniveiculos.com.br"
+                }
               />
 
               <Input
