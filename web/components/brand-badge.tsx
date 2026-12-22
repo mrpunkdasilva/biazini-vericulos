@@ -1,6 +1,6 @@
 "use client";
 
-import { Car } from "lucide-react";
+import { Box, CarIcon } from "@opalacorp/ametista";
 
 interface BrandLogoProps {
   brand: string;
@@ -29,7 +29,7 @@ const SVG_SIZES = {
 
 /**
  * Clean monochrome/vector emblem for major automotive brands sold in Brazil.
- * Falls back to a stylized monogram + car icon for any other brand.
+ * Falls back to the Ametista CarIcon for any other brand.
  */
 export function BrandBadge({ brand, size = "md" }: BrandLogoProps) {
   const key = normalizeBrand(brand);
@@ -149,20 +149,35 @@ export function BrandBadge({ brand, size = "md" }: BrandLogoProps) {
     mark = (
       <svg viewBox="0 0 64 40" className={svgClass} fill="none" aria-hidden="true">
         <circle cx="32" cy="20" r="14" stroke="currentColor" strokeWidth="3" />
-        <rect x="6" y="15" width="52" height="10" rx="2" fill="currentColor" opacity="0.2" stroke="currentColor" strokeWidth="2.5" />
+        <rect
+          x="6"
+          y="15"
+          width="52"
+          height="10"
+          rx="2"
+          fill="currentColor"
+          opacity="0.2"
+          stroke="currentColor"
+          strokeWidth="2.5"
+        />
       </svg>
     );
   } else {
-    mark = <Car className={size === "sm" ? "h-4 w-4" : size === "lg" ? "h-10 w-10" : "h-7 w-7"} aria-hidden="true" />;
+    mark = (
+      <CarIcon
+        className={size === "sm" ? "h-4 w-4" : size === "lg" ? "h-10 w-10" : "h-7 w-7"}
+        aria-hidden="true"
+      />
+    );
   }
 
   return (
-    <div
+    <Box
       className={`flex shrink-0 items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-900/95 text-red-500 shadow-inner ${SIZE_CLASSES[size]}`}
       title={brand}
       aria-label={`Marca ${brand}`}
     >
       {mark}
-    </div>
+    </Box>
   );
 }

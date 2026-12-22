@@ -2,20 +2,23 @@
 
 import { useState } from "react";
 import {
+  ArrowRightIcon,
   Badge,
   Box,
   Button,
   Card,
+  CheckCircleIcon,
   Container,
   CurrencyInput,
   Heading,
   Input,
+  Link,
   List,
   ListItem,
   Region,
+  ShieldCheckIcon,
   Text,
 } from "@opalacorp/ametista";
-import { ArrowRight, CheckCircle2, ShieldCheck } from "lucide-react";
 import { formatPriceBRL } from "@/lib/format";
 import { buildSimulationMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 
@@ -68,15 +71,24 @@ export function SimulationForm() {
 
           <List className="mt-6 space-y-3 text-sm text-zinc-200">
             <ListItem className="flex items-start gap-2.5">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-red-500" aria-hidden="true" />
+              <CheckCircleIcon
+                className="mt-0.5 h-4 w-4 shrink-0 text-red-500"
+                aria-hidden="true"
+              />
               <Text>Atendimento humano direto com a loja em Franco da Rocha</Text>
             </ListItem>
             <ListItem className="flex items-start gap-2.5">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-red-500" aria-hidden="true" />
+              <CheckCircleIcon
+                className="mt-0.5 h-4 w-4 shrink-0 text-red-500"
+                aria-hidden="true"
+              />
               <Text>Simulação de financiamento com ou sem veículo usado na troca</Text>
             </ListItem>
             <ListItem className="flex items-start gap-2.5">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-red-500" aria-hidden="true" />
+              <ShieldCheckIcon
+                className="mt-0.5 h-4 w-4 shrink-0 text-red-500"
+                aria-hidden="true"
+              />
               <Text>Privacidade garantida: nenhum dado fica salvo neste site (LGPD)</Text>
             </ListItem>
           </List>
@@ -145,7 +157,7 @@ export function SimulationForm() {
                 variant="primary"
                 size="lg"
                 fullWidth
-                endIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
+                endIcon={<ArrowRightIcon className="h-4 w-4" aria-hidden="true" />}
               >
                 Quero simular pelo WhatsApp
               </Button>
@@ -154,14 +166,9 @@ export function SimulationForm() {
             {submittedUrl && (
               <Text className="text-center text-xs text-emerald-700">
                 Mensagem pronta! Caso não tenha aberto automaticamente,{" "}
-                <a
-                  href={submittedUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-semibold underline"
-                >
+                <Link href={submittedUrl} external showExternalIcon={false}>
                   clique aqui para abrir o WhatsApp
-                </a>
+                </Link>
                 .
               </Text>
             )}

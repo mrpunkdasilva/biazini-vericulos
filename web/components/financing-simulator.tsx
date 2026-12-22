@@ -2,32 +2,31 @@
 
 import { useMemo, useState } from "react";
 import {
+  ArrowLeftIcon,
   Badge,
   Box,
   Button,
   ButtonLink,
+  CalculatorIcon,
   Card,
   Container,
   CurrencyInput,
   DescriptionDetails,
   DescriptionList,
   DescriptionTerm,
+  DropletIcon,
+  GaugeIcon,
   Heading,
   Input,
+  Link,
+  PaletteIcon,
   Region,
+  SettingsIcon,
+  ShieldCheckIcon,
   Span,
   Text,
+  WhatsAppIcon,
 } from "@opalacorp/ametista";
-import {
-  ArrowLeft,
-  Calculator,
-  Fuel,
-  Gauge,
-  MessageCircle,
-  Palette,
-  Settings2,
-  ShieldCheck,
-} from "lucide-react";
 import { BrandBadge } from "@/components/brand-badge";
 import {
   calculateFinancingEstimate,
@@ -101,12 +100,12 @@ export function FinancingSimulator({ vehicle }: { vehicle: Vehicle }) {
             href={`/estoque/${vehicle.slug}`}
             variant="tertiary"
             size="sm"
-            startIcon={<ArrowLeft className="h-4 w-4" aria-hidden="true" />}
+            startIcon={<ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />}
           >
             Voltar para {vehicleTitle}
           </ButtonLink>
           <Badge tone="danger" appearance="soft">
-            <Calculator className="mr-1.5 inline h-3.5 w-3.5" aria-hidden="true" />
+            <CalculatorIcon className="mr-1.5 inline h-3.5 w-3.5" aria-hidden="true" />
             Simulador estimativo
           </Badge>
         </Box>
@@ -254,7 +253,7 @@ export function FinancingSimulator({ vehicle }: { vehicle: Vehicle }) {
                   variant="primary"
                   size="lg"
                   fullWidth
-                  startIcon={<MessageCircle className="h-4 w-4" aria-hidden="true" />}
+                  startIcon={<WhatsAppIcon className="h-4 w-4" aria-hidden="true" />}
                 >
                   Enviar simulação para o WhatsApp
                 </Button>
@@ -262,20 +261,15 @@ export function FinancingSimulator({ vehicle }: { vehicle: Vehicle }) {
                 {submittedUrl && (
                   <Text className="text-center text-xs text-emerald-700">
                     Simulação pronta! Caso não tenha aberto automaticamente,{" "}
-                    <a
-                      href={submittedUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-semibold underline"
-                    >
+                    <Link href={submittedUrl} external showExternalIcon={false}>
                       clique aqui para abrir o WhatsApp
-                    </a>
+                    </Link>
                     .
                   </Text>
                 )}
 
                 <Text className="flex items-center justify-center gap-1.5 text-center text-[11px] text-zinc-500">
-                  <ShieldCheck className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
+                  <ShieldCheckIcon className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
                   Privacidade garantida: não coletamos CPF nem salvamos dados neste site (LGPD).
                 </Text>
               </form>
@@ -327,22 +321,22 @@ export function FinancingSimulator({ vehicle }: { vehicle: Vehicle }) {
                 <DescriptionList className="mt-5 grid grid-cols-2 gap-3 border-t border-zinc-100 pt-4 text-xs font-medium text-zinc-600">
                   <Box className="flex items-center gap-1.5">
                     <DescriptionTerm className="sr-only">Quilometragem</DescriptionTerm>
-                    <Gauge className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
+                    <GaugeIcon className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
                     <DescriptionDetails>{formatKm(vehicle.km)}</DescriptionDetails>
                   </Box>
                   <Box className="flex items-center gap-1.5">
                     <DescriptionTerm className="sr-only">Câmbio</DescriptionTerm>
-                    <Settings2 className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
+                    <SettingsIcon className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
                     <DescriptionDetails>{vehicle.transmission}</DescriptionDetails>
                   </Box>
                   <Box className="flex items-center gap-1.5">
                     <DescriptionTerm className="sr-only">Combustível</DescriptionTerm>
-                    <Fuel className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
+                    <DropletIcon className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
                     <DescriptionDetails>{vehicle.fuel}</DescriptionDetails>
                   </Box>
                   <Box className="flex items-center gap-1.5">
                     <DescriptionTerm className="sr-only">Cor</DescriptionTerm>
-                    <Palette className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
+                    <PaletteIcon className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
                     <DescriptionDetails>{vehicle.color}</DescriptionDetails>
                   </Box>
                 </DescriptionList>

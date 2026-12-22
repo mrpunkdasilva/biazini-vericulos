@@ -1,24 +1,29 @@
 "use client";
 
 import {
+  ArrowLeftIcon,
   Badge,
+  Box,
   ButtonLink,
   Card,
+  CheckCircleIcon,
   Container,
+  DescriptionDetails,
+  DescriptionList,
+  DescriptionTerm,
+  DropletIcon,
+  GaugeIcon,
   Heading,
+  List,
+  ListItem,
+  MapPinIcon,
+  PaletteIcon,
   Region,
+  SettingsIcon,
+  Span,
   Text,
+  WhatsAppIcon,
 } from "@opalacorp/ametista";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  Fuel,
-  Gauge,
-  MapPin,
-  MessageCircle,
-  Palette,
-  Settings2,
-} from "lucide-react";
 import { BrandBadge } from "@/components/brand-badge";
 import { formatKm, formatPriceBRL } from "@/lib/format";
 import type { Vehicle } from "@/lib/types";
@@ -41,21 +46,21 @@ export function VehicleDetailView({ vehicle }: { vehicle: Vehicle }) {
   return (
     <Region className="bg-white py-10">
       <Container>
-        <div className="mb-6">
+        <Box className="mb-6">
           <ButtonLink
             href="/estoque"
             variant="tertiary"
             size="sm"
-            startIcon={<ArrowLeft className="h-4 w-4" aria-hidden="true" />}
+            startIcon={<ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />}
           >
             Voltar para o estoque
           </ButtonLink>
-        </div>
+        </Box>
 
-        <div className="grid gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-7">
+        <Box className="grid gap-8 lg:grid-cols-12">
+          <Box className="lg:col-span-7">
             <Card variant="outlined" className="overflow-hidden border-zinc-200">
-              <div className="flex h-72 items-center justify-center bg-gradient-to-br from-zinc-900 via-zinc-950 to-black sm:h-96">
+              <Box className="flex h-72 items-center justify-center bg-gradient-to-br from-zinc-900 via-zinc-950 to-black sm:h-96">
                 {vehicle.images[0] ? (
                   <img
                     src={vehicle.images[0]}
@@ -63,17 +68,17 @@ export function VehicleDetailView({ vehicle }: { vehicle: Vehicle }) {
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[radial-gradient(circle_at_50%_40%,rgba(220,38,38,0.2),transparent_65%)] p-8 text-center">
+                  <Box className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[radial-gradient(circle_at_50%_40%,rgba(220,38,38,0.2),transparent_65%)] p-8 text-center">
                     <BrandBadge brand={vehicle.brand} size="lg" />
-                    <p className="text-xs font-semibold uppercase tracking-widest text-zinc-300">
+                    <Text className="text-xs font-semibold uppercase tracking-widest text-zinc-300">
                       {vehicle.brand} {vehicle.model} · {vehicle.year}
-                    </p>
-                    <p className="text-xs text-zinc-500">
+                    </Text>
+                    <Text className="text-xs text-zinc-500">
                       Fotos reais disponíveis diretamente pelo WhatsApp da loja
-                    </p>
-                  </div>
+                    </Text>
+                  </Box>
                 )}
-              </div>
+              </Box>
             </Card>
 
             {vehicle.description && (
@@ -92,21 +97,24 @@ export function VehicleDetailView({ vehicle }: { vehicle: Vehicle }) {
                 <Heading level={2} className="text-lg font-bold text-zinc-950">
                   Itens e opcionais
                 </Heading>
-                <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
+                <List className="mt-4 grid gap-2.5 sm:grid-cols-2">
                   {vehicle.features.map((feat) => (
-                    <li key={feat} className="flex items-center gap-2 text-sm text-zinc-700">
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
-                      <span>{feat}</span>
-                    </li>
+                    <ListItem key={feat} className="flex items-center gap-2 text-sm text-zinc-700">
+                      <CheckCircleIcon
+                        className="h-4 w-4 shrink-0 text-red-600"
+                        aria-hidden="true"
+                      />
+                      <Span>{feat}</Span>
+                    </ListItem>
                   ))}
-                </ul>
+                </List>
               </Card>
             )}
-          </div>
+          </Box>
 
-          <div className="lg:col-span-5">
+          <Box className="lg:col-span-5">
             <Card variant="elevated" className="border-zinc-200 bg-white p-6">
-              <div className="flex flex-wrap items-center gap-2">
+              <Box className="flex flex-wrap items-center gap-2">
                 <Badge tone="neutral" appearance="soft">
                   {vehicle.category}
                 </Badge>
@@ -128,39 +136,46 @@ export function VehicleDetailView({ vehicle }: { vehicle: Vehicle }) {
                     {vehicle.highlight}
                   </Badge>
                 )}
-              </div>
+              </Box>
 
               <Heading level={1} className="mt-4 text-3xl font-extrabold text-zinc-950">
                 {title}
               </Heading>
               <Text className="text-base text-zinc-600">{vehicle.version}</Text>
 
-              <p className="mt-5 text-3xl font-extrabold text-zinc-950">
+              <Text className="mt-5 text-3xl font-extrabold text-zinc-950">
                 {formatPriceBRL(vehicle.price)}
-              </p>
+              </Text>
 
-              <dl className="mt-6 grid grid-cols-2 gap-4 border-y border-zinc-100 py-5 text-sm">
-                <div className="flex items-center gap-2 text-zinc-700">
-                  <Gauge className="h-4 w-4 text-red-600" aria-hidden="true" />
-                  <span>{formatKm(vehicle.km)}</span>
-                </div>
-                <div className="flex items-center gap-2 text-zinc-700">
-                  <Settings2 className="h-4 w-4 text-red-600" aria-hidden="true" />
-                  <span>{vehicle.transmission}</span>
-                </div>
-                <div className="flex items-center gap-2 text-zinc-700">
-                  <Fuel className="h-4 w-4 text-red-600" aria-hidden="true" />
-                  <span>{vehicle.fuel}</span>
-                </div>
-                <div className="flex items-center gap-2 text-zinc-700">
-                  <Palette className="h-4 w-4 text-red-600" aria-hidden="true" />
-                  <span>{vehicle.color}</span>
-                </div>
-              </dl>
+              <DescriptionList className="mt-6 grid grid-cols-2 gap-4 border-y border-zinc-100 py-5 text-sm">
+                <Box className="flex items-center gap-2 text-zinc-700">
+                  <DescriptionTerm className="sr-only">Quilometragem</DescriptionTerm>
+                  <GaugeIcon className="h-4 w-4 text-red-600" aria-hidden="true" />
+                  <DescriptionDetails>{formatKm(vehicle.km)}</DescriptionDetails>
+                </Box>
+                <Box className="flex items-center gap-2 text-zinc-700">
+                  <DescriptionTerm className="sr-only">Câmbio</DescriptionTerm>
+                  <SettingsIcon className="h-4 w-4 text-red-600" aria-hidden="true" />
+                  <DescriptionDetails>{vehicle.transmission}</DescriptionDetails>
+                </Box>
+                <Box className="flex items-center gap-2 text-zinc-700">
+                  <DescriptionTerm className="sr-only">Combustível</DescriptionTerm>
+                  <DropletIcon className="h-4 w-4 text-red-600" aria-hidden="true" />
+                  <DescriptionDetails>{vehicle.fuel}</DescriptionDetails>
+                </Box>
+                <Box className="flex items-center gap-2 text-zinc-700">
+                  <DescriptionTerm className="sr-only">Cor</DescriptionTerm>
+                  <PaletteIcon className="h-4 w-4 text-red-600" aria-hidden="true" />
+                  <DescriptionDetails>{vehicle.color}</DescriptionDetails>
+                </Box>
+              </DescriptionList>
 
-              <div className="mt-6 space-y-3">
+              <Box className="mt-6 space-y-3">
                 {isUnavailable ? (
-                  <Card variant="filled" className="bg-zinc-100 p-4 text-center text-sm text-zinc-700">
+                  <Card
+                    variant="filled"
+                    className="bg-zinc-100 p-4 text-center text-sm text-zinc-700"
+                  >
                     Este veículo já foi vendido. Confira outras opções disponíveis no estoque ou
                     chame nossa equipe no WhatsApp.
                   </Card>
@@ -172,7 +187,7 @@ export function VehicleDetailView({ vehicle }: { vehicle: Vehicle }) {
                     variant="primary"
                     size="lg"
                     fullWidth
-                    startIcon={<MessageCircle className="h-4 w-4" aria-hidden="true" />}
+                    startIcon={<WhatsAppIcon className="h-4 w-4" aria-hidden="true" />}
                   >
                     Tenho interesse no WhatsApp
                   </ButtonLink>
@@ -186,18 +201,18 @@ export function VehicleDetailView({ vehicle }: { vehicle: Vehicle }) {
                 >
                   Simular financiamento ou troca
                 </ButtonLink>
-              </div>
+              </Box>
 
-              <div className="mt-6 flex items-start gap-2.5 rounded-xl bg-zinc-50 p-4 text-xs text-zinc-600">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
-                <span>
+              <Box className="mt-6 flex items-start gap-2.5 rounded-xl bg-zinc-50 p-4 text-xs text-zinc-600">
+                <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
+                <Span>
                   Disponível para visitação na Rua Doutor Hamilton Prado, 801 — Centro / Vila
                   Irma, Franco da Rocha - SP.
-                </span>
-              </div>
+                </Span>
+              </Box>
             </Card>
-          </div>
-        </div>
+          </Box>
+        </Box>
       </Container>
     </Region>
   );

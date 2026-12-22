@@ -2,38 +2,35 @@
 
 import { useMemo, useState } from "react";
 import {
+  ArrowRightIcon,
   Badge,
   Box,
   Button,
   ButtonLink,
   Card,
+  CarIcon,
   Container,
   DescriptionDetails,
   DescriptionList,
   DescriptionTerm,
+  DollarSignIcon,
+  DropletIcon,
+  GaugeIcon,
   Heading,
   Input,
+  LayoutGridIcon,
+  PaletteIcon,
   Region,
+  RotateCcwIcon,
+  SearchIcon,
   Select,
+  SettingsIcon,
+  ShieldIcon,
   Span,
   Text,
+  TruckIcon,
+  WhatsAppIcon,
 } from "@opalacorp/ametista";
-import {
-  ArrowRight,
-  Car,
-  CarFront,
-  DollarSign,
-  Fuel,
-  Gauge,
-  LayoutGrid,
-  MessageCircle,
-  Palette,
-  RotateCcw,
-  Search,
-  Settings2,
-  Shield,
-  Truck,
-} from "lucide-react";
 import { BrandBadge } from "@/components/brand-badge";
 import { formatKm, formatPriceBRL } from "@/lib/format";
 import type {
@@ -59,14 +56,14 @@ const CATEGORY_FILTERS: Array<{
   label: string;
   icon: React.ReactNode;
 }> = [
-  { key: "Todas", label: "Todas", icon: <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" /> },
-  { key: "Hatch", label: "Hatch", icon: <Car className="h-3.5 w-3.5" aria-hidden="true" /> },
-  { key: "Sedan", label: "Sedan", icon: <CarFront className="h-3.5 w-3.5" aria-hidden="true" /> },
-  { key: "SUV", label: "SUV", icon: <Shield className="h-3.5 w-3.5" aria-hidden="true" /> },
+  { key: "Todas", label: "Todas", icon: <LayoutGridIcon className="h-3.5 w-3.5" aria-hidden="true" /> },
+  { key: "Hatch", label: "Hatch", icon: <CarIcon className="h-3.5 w-3.5" aria-hidden="true" /> },
+  { key: "Sedan", label: "Sedan", icon: <CarIcon className="h-3.5 w-3.5" aria-hidden="true" /> },
+  { key: "SUV", label: "SUV", icon: <ShieldIcon className="h-3.5 w-3.5" aria-hidden="true" /> },
   {
     key: "Utilitário",
     label: "Utilitário",
-    icon: <Truck className="h-3.5 w-3.5" aria-hidden="true" />,
+    icon: <TruckIcon className="h-3.5 w-3.5" aria-hidden="true" />,
   },
 ];
 
@@ -197,7 +194,7 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
               placeholder="Buscar marca, modelo ou ano..."
-              prefix={<Search className="h-4 w-4 text-zinc-400" aria-hidden="true" />}
+              prefix={<SearchIcon className="h-4 w-4 text-zinc-400" aria-hidden="true" />}
             />
           </Box>
         </Box>
@@ -208,7 +205,7 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
           {availableBrands.length > 0 && (
             <Box>
               <Text className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-                <Car className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
+                <CarIcon className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
                 Marcas
               </Text>
               <Box className="flex flex-wrap gap-2">
@@ -216,7 +213,7 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
                   type="button"
                   size="sm"
                   variant={brandFilter === "Todas" ? "primary" : "tertiary"}
-                  startIcon={<LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />}
+                  startIcon={<LayoutGridIcon className="h-3.5 w-3.5" aria-hidden="true" />}
                   onClick={() => setBrandFilter("Todas")}
                 >
                   Todas
@@ -243,7 +240,7 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
           {/* Categories */}
           <Box className="border-t border-zinc-100 pt-4">
             <Text className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-              <LayoutGrid className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
+              <LayoutGridIcon className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
               Categoria
             </Text>
             <Box className="flex flex-wrap gap-2">
@@ -265,7 +262,7 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
           {/* Price range */}
           <Box className="border-t border-zinc-100 pt-4">
             <Text className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-              <DollarSign className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
+              <DollarSignIcon className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
               Faixa de preço
             </Text>
             <Box className="flex flex-wrap gap-2">
@@ -275,7 +272,7 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
                   type="button"
                   size="sm"
                   variant={priceFilter === filter.key ? "primary" : "tertiary"}
-                  startIcon={<DollarSign className="h-3.5 w-3.5" aria-hidden="true" />}
+                  startIcon={<DollarSignIcon className="h-3.5 w-3.5" aria-hidden="true" />}
                   onClick={() => setPriceFilter(filter.key)}
                 >
                   {filter.label}
@@ -340,7 +337,7 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
                 type="button"
                 variant="link"
                 size="sm"
-                startIcon={<RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />}
+                startIcon={<RotateCcwIcon className="h-3.5 w-3.5" aria-hidden="true" />}
                 onClick={clearAllFilters}
               >
                 Limpar todos os filtros
@@ -359,7 +356,7 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
                 type="button"
                 variant="link"
                 size="sm"
-                startIcon={<RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />}
+                startIcon={<RotateCcwIcon className="h-3.5 w-3.5" aria-hidden="true" />}
                 onClick={clearAllFilters}
               >
                 Limpar filtros
@@ -453,14 +450,14 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
                     <DescriptionList className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 border-y border-zinc-100 py-3.5 text-xs font-medium text-zinc-600">
                       <Box className="flex items-center gap-1.5">
                         <DescriptionTerm className="sr-only">Quilometragem</DescriptionTerm>
-                        <Gauge className="h-3.5 w-3.5 shrink-0 text-red-600" aria-hidden="true" />
+                        <GaugeIcon className="h-3.5 w-3.5 shrink-0 text-red-600" aria-hidden="true" />
                         <DescriptionDetails className="truncate">
                           {formatKm(vehicle.km)}
                         </DescriptionDetails>
                       </Box>
                       <Box className="flex items-center gap-1.5">
                         <DescriptionTerm className="sr-only">Câmbio</DescriptionTerm>
-                        <Settings2
+                        <SettingsIcon
                           className="h-3.5 w-3.5 shrink-0 text-red-600"
                           aria-hidden="true"
                         />
@@ -470,12 +467,12 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
                       </Box>
                       <Box className="flex items-center gap-1.5">
                         <DescriptionTerm className="sr-only">Combustível</DescriptionTerm>
-                        <Fuel className="h-3.5 w-3.5 shrink-0 text-red-600" aria-hidden="true" />
+                        <DropletIcon className="h-3.5 w-3.5 shrink-0 text-red-600" aria-hidden="true" />
                         <DescriptionDetails className="truncate">{vehicle.fuel}</DescriptionDetails>
                       </Box>
                       <Box className="flex items-center gap-1.5">
                         <DescriptionTerm className="sr-only">Cor</DescriptionTerm>
-                        <Palette
+                        <PaletteIcon
                           className="h-3.5 w-3.5 shrink-0 text-red-600"
                           aria-hidden="true"
                         />
@@ -492,7 +489,7 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
                         size="md"
                         fullWidth
                         className="whitespace-nowrap"
-                        startIcon={<MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                        startIcon={<WhatsAppIcon className="h-4 w-4 shrink-0" aria-hidden="true" />}
                       >
                         Chamar no WhatsApp
                       </ButtonLink>
@@ -502,7 +499,7 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
                         size="sm"
                         fullWidth
                         className="whitespace-nowrap"
-                        endIcon={<ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                        endIcon={<ArrowRightIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                       >
                         Ver detalhes do veículo
                       </ButtonLink>

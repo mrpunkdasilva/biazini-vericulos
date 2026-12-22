@@ -4,18 +4,24 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Badge,
+  Box,
   Button,
   ButtonLink,
   Card,
+  CheckCircleIcon,
   Container,
   CurrencyInput,
+  ExternalLinkIcon,
   Heading,
   Input,
+  LogOutIcon,
+  PlusIcon,
   Region,
   Select,
+  Span,
   Text,
+  TrashIcon,
 } from "@opalacorp/ametista";
-import { CheckCircle2, ExternalLink, LogOut, Plus, Trash2 } from "lucide-react";
 import { formatKm, formatPriceBRL } from "@/lib/format";
 import type {
   Vehicle,
@@ -141,8 +147,8 @@ export function AdminDashboard({
     <Region className="bg-zinc-50 py-10">
       <Container className="space-y-8">
         {/* Top bar */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
+        <Box className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <Box>
             <Badge tone="danger" appearance="soft">
               Painel administrativo
             </Badge>
@@ -150,14 +156,14 @@ export function AdminDashboard({
               Gestão de Estoque — Biazini Veículos
             </Heading>
             <Text className="text-xs text-zinc-500">Conectado como {adminEmail}</Text>
-          </div>
+          </Box>
 
-          <div className="flex flex-wrap gap-2">
+          <Box className="flex flex-wrap gap-2">
             <ButtonLink
               href="/estoque"
               variant="secondary"
               size="sm"
-              startIcon={<ExternalLink className="h-4 w-4" aria-hidden="true" />}
+              startIcon={<ExternalLinkIcon className="h-4 w-4" aria-hidden="true" />}
             >
               Ver catálogo público
             </ButtonLink>
@@ -165,29 +171,29 @@ export function AdminDashboard({
               type="button"
               variant="tertiary"
               size="sm"
-              startIcon={<LogOut className="h-4 w-4" aria-hidden="true" />}
+              startIcon={<LogOutIcon className="h-4 w-4" aria-hidden="true" />}
               onClick={handleLogout}
             >
               Sair
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {/* KPIs */}
-        <div className="grid gap-4 sm:grid-cols-3">
+        <Box className="grid gap-4 sm:grid-cols-3">
           <Card variant="outlined" className="border-zinc-200 bg-white p-5">
             <Text className="text-xs font-medium uppercase text-zinc-500">Disponíveis</Text>
-            <p className="mt-1 text-3xl font-extrabold text-zinc-950">{availableCount}</p>
+            <Text className="mt-1 text-3xl font-extrabold text-zinc-950">{availableCount}</Text>
           </Card>
           <Card variant="outlined" className="border-zinc-200 bg-white p-5">
             <Text className="text-xs font-medium uppercase text-zinc-500">Reservados</Text>
-            <p className="mt-1 text-3xl font-extrabold text-amber-600">{reservedCount}</p>
+            <Text className="mt-1 text-3xl font-extrabold text-amber-600">{reservedCount}</Text>
           </Card>
           <Card variant="outlined" className="border-zinc-200 bg-white p-5">
             <Text className="text-xs font-medium uppercase text-zinc-500">Vendidos</Text>
-            <p className="mt-1 text-3xl font-extrabold text-emerald-700">{soldCount}</p>
+            <Text className="mt-1 text-3xl font-extrabold text-emerald-700">{soldCount}</Text>
           </Card>
-        </div>
+        </Box>
 
         {/* Quick add vehicle form */}
         <Card variant="outlined" className="border-zinc-200 bg-white p-6">
@@ -243,11 +249,7 @@ export function AdminDashboard({
               value={km}
               onChange={(e) => setKm(e.target.value)}
             />
-            <Input
-              label="Cor"
-              value={color}
-              onChange={(e) => setColor(e.target.value)}
-            />
+            <Input label="Cor" value={color} onChange={(e) => setColor(e.target.value)} />
             <Input
               label="Destaque (opcional)"
               value={highlight}
@@ -298,24 +300,24 @@ export function AdminDashboard({
               placeholder="Observações do carro"
             />
 
-            <div className="flex items-end sm:col-span-2 lg:col-span-4">
+            <Box className="flex items-end sm:col-span-2 lg:col-span-4">
               <Button
                 type="submit"
                 variant="primary"
                 size="md"
                 loading={submitting}
-                startIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
+                startIcon={<PlusIcon className="h-4 w-4" aria-hidden="true" />}
               >
                 Publicar veículo
               </Button>
-            </div>
+            </Box>
           </form>
 
           {feedback && (
-            <p className="mt-4 flex items-center gap-2 text-sm font-medium text-emerald-700">
-              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+            <Text className="mt-4 flex items-center gap-2 text-sm font-medium text-emerald-700">
+              <CheckCircleIcon className="h-4 w-4" aria-hidden="true" />
               {feedback}
-            </p>
+            </Text>
           )}
         </Card>
 
@@ -325,17 +327,17 @@ export function AdminDashboard({
             Veículos cadastrados ({vehicles.length})
           </Heading>
 
-          <div className="mt-4 space-y-3">
+          <Box className="mt-4 space-y-3">
             {vehicles.map((vehicle) => (
-              <div
+              <Box
                 key={vehicle.id}
                 className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-bold text-zinc-950">
+                <Box>
+                  <Box className="flex flex-wrap items-center gap-2">
+                    <Span className="font-bold text-zinc-950">
                       {vehicle.brand} {vehicle.model} {vehicle.year}
-                    </span>
+                    </Span>
                     <Badge
                       tone={
                         vehicle.status === "disponivel"
@@ -348,14 +350,14 @@ export function AdminDashboard({
                     >
                       {vehicle.status}
                     </Badge>
-                  </div>
-                  <p className="mt-0.5 text-xs text-zinc-600">
+                  </Box>
+                  <Text className="mt-0.5 text-xs text-zinc-600">
                     {vehicle.version} · {formatPriceBRL(vehicle.price)} · {formatKm(vehicle.km)} ·{" "}
                     {vehicle.transmission}
-                  </p>
-                </div>
+                  </Text>
+                </Box>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <Box className="flex flex-wrap items-center gap-2">
                   {vehicle.status !== "disponivel" && (
                     <Button
                       type="button"
@@ -397,12 +399,12 @@ export function AdminDashboard({
                     aria-label={`Excluir ${vehicle.brand} ${vehicle.model}`}
                     onClick={() => handleDelete(vehicle.id)}
                   >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    <TrashIcon className="h-4 w-4" aria-hidden="true" />
                   </Button>
-                </div>
-              </div>
+                </Box>
+              </Box>
             ))}
-          </div>
+          </Box>
         </Card>
       </Container>
     </Region>

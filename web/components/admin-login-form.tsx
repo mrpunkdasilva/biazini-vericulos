@@ -4,15 +4,16 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Badge,
+  Box,
   Button,
   Card,
   Container,
   Heading,
   Input,
+  LockIcon,
   Region,
   Text,
 } from "@opalacorp/ametista";
-import { Lock } from "lucide-react";
 
 export function AdminLoginForm() {
   const router = useRouter();
@@ -52,9 +53,9 @@ export function AdminLoginForm() {
     <Region className="bg-zinc-50 py-16">
       <Container className="flex justify-center">
         <Card variant="elevated" className="w-full max-w-md border-zinc-200 bg-white p-6 sm:p-8">
-          <div className="mb-6 flex flex-col items-center text-center">
+          <Box className="mb-6 flex flex-col items-center text-center">
             <Badge tone="danger" appearance="soft">
-              <Lock className="mr-1.5 inline h-3.5 w-3.5" aria-hidden="true" />
+              <LockIcon className="mr-1.5 inline h-3.5 w-3.5" aria-hidden="true" />
               Área restrita
             </Badge>
             <Heading level={1} className="mt-3 text-2xl font-bold text-zinc-950">
@@ -63,7 +64,7 @@ export function AdminLoginForm() {
             <Text className="mt-1 text-sm text-zinc-600">
               Acesse para cadastrar novos veículos ou atualizar status do estoque.
             </Text>
-          </div>
+          </Box>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <Input

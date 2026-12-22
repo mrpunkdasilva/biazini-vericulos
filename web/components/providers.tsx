@@ -1,7 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AmetistaProvider, type ThemeTokens } from "@opalacorp/ametista";
+import { AmetistaProvider, Main, type ThemeTokens } from "@opalacorp/ametista";
+import { Footer } from "@/components/footer";
+import { Header } from "@/components/header";
 
 /**
  * Golden Ratio / 60-30-10 color tokens derived from the Biazini Veiculos logo:
@@ -30,7 +32,9 @@ const BIAZINI_THEME_TOKENS: ThemeTokens = {
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <AmetistaProvider skin="rubi" density="comfortable" tokens={BIAZINI_THEME_TOKENS}>
-      {children}
+      <Header />
+      <Main>{children}</Main>
+      <Footer />
     </AmetistaProvider>
   );
 }

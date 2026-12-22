@@ -1,7 +1,13 @@
 "use client";
 
-import { ButtonLink, Container, LandmarkHeader, Nav } from "@opalacorp/ametista";
-import { MessageCircle } from "lucide-react";
+import {
+  ButtonLink,
+  Container,
+  LandmarkHeader,
+  Link,
+  Nav,
+  WhatsAppIcon,
+} from "@opalacorp/ametista";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
 const GENERAL_WHATSAPP_URL = buildWhatsAppUrl(
@@ -12,7 +18,7 @@ export function Header() {
   return (
     <LandmarkHeader className="sticky top-0 z-40 border-b border-zinc-800 bg-zinc-950/95 text-white backdrop-blur-sm">
       <Container className="flex items-center justify-between py-2.5">
-        <a href="/" className="flex items-center gap-3">
+        <Link href="/" variant="inherit" underline="none" className="flex items-center gap-3">
           <img
             src="/logo.jpeg"
             alt="Biazini Veículos — Seminovos em Franco da Rocha - SP"
@@ -20,30 +26,55 @@ export function Header() {
             height={64}
             className="h-14 w-auto rounded-lg object-contain sm:h-16"
           />
-        </a>
+        </Link>
 
         <Nav
           aria-label="Navegação principal"
           className="hidden items-center gap-6 text-sm font-medium text-zinc-300 md:flex"
         >
-          <a href="/" className="transition hover:text-white">
+          <Link href="/" variant="inherit" underline="none" className="transition hover:text-white">
             Início
-          </a>
-          <a href="/estoque" className="transition hover:text-white">
+          </Link>
+          <Link
+            href="/estoque"
+            variant="inherit"
+            underline="none"
+            className="transition hover:text-white"
+          >
             Estoque
-          </a>
-          <a href="/#como-funciona" className="transition hover:text-white">
+          </Link>
+          <Link
+            href="/#como-funciona"
+            variant="inherit"
+            underline="none"
+            className="transition hover:text-white"
+          >
             Como funciona
-          </a>
-          <a href="/#simulacao" className="transition hover:text-white">
+          </Link>
+          <Link
+            href="/#simulacao"
+            variant="inherit"
+            underline="none"
+            className="transition hover:text-white"
+          >
             Simulação
-          </a>
-          <a href="/#duvidas" className="transition hover:text-white">
+          </Link>
+          <Link
+            href="/#duvidas"
+            variant="inherit"
+            underline="none"
+            className="transition hover:text-white"
+          >
             Dúvidas
-          </a>
-          <a href="/#localizacao" className="transition hover:text-white">
+          </Link>
+          <Link
+            href="/#localizacao"
+            variant="inherit"
+            underline="none"
+            className="transition hover:text-white"
+          >
             Localização
-          </a>
+          </Link>
         </Nav>
 
         <ButtonLink
@@ -52,7 +83,7 @@ export function Header() {
           rel="noopener noreferrer"
           variant="primary"
           size="sm"
-          startIcon={<MessageCircle className="h-4 w-4" aria-hidden="true" />}
+          startIcon={<WhatsAppIcon className="h-4 w-4" aria-hidden="true" />}
         >
           WhatsApp
         </ButtonLink>

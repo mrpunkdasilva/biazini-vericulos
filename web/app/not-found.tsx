@@ -1,6 +1,6 @@
 "use client";
 
-import { ButtonLink, Container, Heading, Text } from "@opalacorp/ametista";
+import { Box, ButtonLink, Container, Heading, Text } from "@opalacorp/ametista";
 
 export default function NotFoundPage() {
   return (
@@ -12,11 +12,11 @@ export default function NotFoundPage() {
         O endereço acessado não existe ou foi movido. Volte para a página inicial da Biazini
         Veículos.
       </Text>
-      <div className="mt-6">
+      <Box className="mt-6">
         <ButtonLink href="/" variant="primary" size="md">
           Voltar ao início
         </ButtonLink>
-      </div>
+      </Box>
     </Container>
   );
 }
