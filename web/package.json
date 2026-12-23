@@ -17,7 +17,7 @@
     "seed": "node scripts/seed.mjs"
   },
   "dependencies": {
-    "@opalacorp/ametista": "file:../../ametista",
+    "@opalacorp/ametista": "file:./vendor/opalacorp-ametista-0.1.1.tgz",
     "lucide-react": "^1.59.0",
     "next": "16.4.6",
     "react": "19.3.1",
