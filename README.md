@@ -1,28 +1,28 @@
-# Biazini Veículos — Plataforma Digital & Gestão de Pátio
+# Biazini Veículos — Digital Showcase & Inventory Platform
 
-Projeto digital da **Opala Consultoria** para a **Biazini Comércio de Veículos, Motos e Caminhões Limitada** (`CNPJ 44.539.985/0001-01`, Franco da Rocha - SP), composto por vitrine pública de seminovos, catálogo filtrável com comparador, balcão para vendedores e painel administrativo.
+Digital product built by **Opala Consultoria** for **Biazini Comércio de Veículos, Motos e Caminhões Limitada** (`CNPJ 44.539.985/0001-01`, Franco da Rocha, SP — Brazil), featuring a public used-car showcase, filterable catalog with vehicle comparison, a dedicated sales-counter workspace, and an admin backoffice.
 
-## Estrutura do repositório
+## Repository structure
 
-| Pasta / Arquivo | Papel |
+| Path | Description |
 |---|---|
-| `spec/` | Documentação de negócio, curadoria e proposta comercial (`00-dossie.md`, `4p-software.md`, `plano-conversao.md`, `payload-crm.json`, `proposta.md`) |
-| `web/` | Aplicação Next.js (`16.4.6`, App Router, TypeScript, Tailwind CSS v4) construída com `@opalacorp/ametista` |
+| `spec/` | Business curation, 4P software specification, conversion plan, CRM payload, and commercial pitch (`00-dossie.md`, `4p-software.md`, `plano-conversao.md`, `payload-crm.json`, `proposta.md`) |
+| `web/` | Next.js (`16.4.6`, App Router, Turbopack, TypeScript, Tailwind CSS v4) web application built with `@opalacorp/ametista` |
 
-## Rotas principais (`web/`)
+## Application routes (`web/`)
 
-| Rota | Acesso | Função |
+| Route | Access | Purpose |
 |---|---|---|
-| `/` | Público | Landing page de conversão com prova social, etapas de atendimento, pré-simulação rápida e localização |
-| `/estoque` | Público | Catálogo filtrável (marca, categoria, ano, câmbio, combustível, faixa de preço), busca compartilhável na URL e comparador de até 3 veículos |
-| `/estoque/[slug]` | Público | Ficha do veículo com galeria multifotos, opcionais, dados técnicos e contato direto no WhatsApp |
-| `/estoque/[slug]/financiamento` | Público | Simulador indicativo de financiamento (`12x` a `60x`) |
-| `/vendedor` e `/vendedor/login` | Vendedor / Admin | Balcão comercial com cards visuais, calculadora com entrada + usado na troca, controle de reservas por vendedor, cópia de proposta e fila de leads |
-| `/admin` e `/admin/login` | Administrador | Inteligência de pátio, CRUD de veículos, upload de fotos no Cloudinary (ou URL `http://`/`https://`), gestão de vendedores (`scrypt` + reset de senha), fila de leads e auditoria |
+| `/` | Public | Conversion-focused landing page with social proof, buying steps, quick pre-qualification form, FAQ, and store location |
+| `/estoque` | Public | Filterable vehicle catalog (brand, category, year, transmission, fuel, price range), shareable filter URLs, and side-by-side comparison for up to 3 vehicles |
+| `/estoque/[slug]` | Public | Vehicle detail page with multi-photo gallery, specs, features checklist, and pre-filled WhatsApp inquiry |
+| `/estoque/[slug]/financiamento` | Public | Indicative financing estimator (`12x` to `60x` terms) |
+| `/vendedor` and `/vendedor/login` | Seller / Admin | Sales-counter workspace with visual vehicle cards, cash + trade-in financing calculator, reservation tracking per salesperson, proposal copy/sharing, and LGPD-compliant leads queue |
+| `/admin` and `/admin/login` | Admin only | Inventory analytics (`KpiGrid`, `BarList`), vehicle CRUD with Cloudinary signed uploads (or `http://`/`https://` image URLs), seller account management (`scrypt` + password reset), leads assignment, and audit trail |
 
-## Como rodar localmente
+## Running locally
 
-Entre na pasta `web/` e execute:
+From the `web/` directory:
 
 ```bash
 cd web
@@ -31,24 +31,24 @@ npm run seed
 npm run dev
 ```
 
-O servidor local sobe em `http://localhost:3101`.
+The local server starts at `http://localhost:3101`.
 
-### Variáveis de ambiente e seed
+### Environment variables and seed
 
-O comando `npm run seed` (`scripts/seed.mjs`) preserva chaves já existentes em `web/.env.local` (como `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` e `CLOUDINARY_API_SECRET`) e garante:
+Running `npm run seed` (`scripts/seed.mjs`) preserves any existing entries in `web/.env.local` (such as `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`) and initializes:
 
-- `ADMIN_EMAIL` / `ADMIN_PASSWORD` (conta administrativa padrão em `data/users.json`)
-- `SELLER_EMAIL` / `SELLER_PASSWORD` (conta padrão de vendedor em `data/users.json`)
-- `AUTH_SECRET` (assinatura HMAC de sessões)
-- `data/inventory.json` com 6 veículos de demonstração e fotos locais em `web/public/vehicles/`
+- `ADMIN_EMAIL` / `ADMIN_PASSWORD` (default admin account synced to `data/users.json`)
+- `SELLER_EMAIL` / `SELLER_PASSWORD` (default seller account synced to `data/users.json`)
+- `AUTH_SECRET` (HMAC session signing secret)
+- `data/inventory.json` with 6 sample vehicles using local photos in `web/public/vehicles/`
 
-Consulte [web/.env.example](web/.env.example) para referência das variáveis esperadas. Nunca versione `.env.local` nem arquivos de `web/data/*.json`.
+See [web/.env.example](web/.env.example) for the expected environment variables. Never commit `.env.local` or `web/data/*.json`.
 
-## Qualidade, segurança e testes
+## Quality, security, and verification
 
-- **UI 100% `@opalacorp/ametista`**: componentes semânticos, acessibilidade e tokens visuais alinhados à identidade da loja.
-- **Segurança & LGPD**: sessões com hash `SHA-256` persistidas no servidor, senhas com `scrypt` (`timingSafeEqual`), RBAC por perfil (`403` quando vendedor tenta ações administrativas), rate-limit em login/leads e ausência de coleta de CPF/RG/CNH no site.
-- **Scripts de verificação** (dentro de `web/`):
+- **100% `@opalacorp/ametista` UI**: semantic primitives, accessible components, and store-aligned theme tokens.
+- **Security & privacy (LGPD)**: server-side `SHA-256` session tracking, `scrypt` password hashing (`timingSafeEqual`), strict role-based access control (`403` for seller requests on admin endpoints), rate limiting on login and lead submissions, and no collection of sensitive personal IDs (CPF/RG/CNH).
+- **Verification commands** (inside `web/`):
 
 ```bash
 npm run typecheck
