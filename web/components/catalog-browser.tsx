@@ -13,9 +13,6 @@ import {
   ColumnsIcon,
   Container,
   CopyIcon,
-  DescriptionDetails,
-  DescriptionList,
-  DescriptionTerm,
   DollarSignIcon,
   DropletIcon,
   GaugeIcon,
@@ -23,6 +20,8 @@ import {
   Input,
   LayoutGridIcon,
   Link,
+  List,
+  ListItem,
   PaletteIcon,
   Region,
   RotateCcwIcon,
@@ -596,7 +595,7 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
                     </Box>
 
                     <Box className="mt-4">
-                      <Text className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">
+                      <Text className="text-[11px] font-semibold uppercase tracking-wide text-zinc-600">
                         Valor à vista ou financiado
                       </Text>
                       <Text className="text-2xl font-extrabold tracking-tight text-zinc-950">
@@ -604,38 +603,34 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
                       </Text>
                     </Box>
 
-                    <DescriptionList className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 border-y border-zinc-100 py-3.5 text-xs font-medium text-zinc-600">
-                      <Box className="flex items-center gap-1.5">
-                        <DescriptionTerm className="sr-only">Quilometragem</DescriptionTerm>
+                    <List className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 border-y border-zinc-100 py-3.5 text-xs font-medium text-zinc-600">
+                      <ListItem className="flex items-center gap-1.5">
+                        <Text className="sr-only">Quilometragem:</Text>
                         <GaugeIcon className="h-3.5 w-3.5 shrink-0 text-red-600" aria-hidden="true" />
-                        <DescriptionDetails className="truncate">
-                          {formatKm(vehicle.km)}
-                        </DescriptionDetails>
-                      </Box>
-                      <Box className="flex items-center gap-1.5">
-                        <DescriptionTerm className="sr-only">Câmbio</DescriptionTerm>
+                        <Text className="truncate">{formatKm(vehicle.km)}</Text>
+                      </ListItem>
+                      <ListItem className="flex items-center gap-1.5">
+                        <Text className="sr-only">Câmbio:</Text>
                         <SettingsIcon
                           className="h-3.5 w-3.5 shrink-0 text-red-600"
                           aria-hidden="true"
                         />
-                        <DescriptionDetails className="truncate">
-                          {vehicle.transmission}
-                        </DescriptionDetails>
-                      </Box>
-                      <Box className="flex items-center gap-1.5">
-                        <DescriptionTerm className="sr-only">Combustível</DescriptionTerm>
+                        <Text className="truncate">{vehicle.transmission}</Text>
+                      </ListItem>
+                      <ListItem className="flex items-center gap-1.5">
+                        <Text className="sr-only">Combustível:</Text>
                         <DropletIcon className="h-3.5 w-3.5 shrink-0 text-red-600" aria-hidden="true" />
-                        <DescriptionDetails className="truncate">{vehicle.fuel}</DescriptionDetails>
-                      </Box>
-                      <Box className="flex items-center gap-1.5">
-                        <DescriptionTerm className="sr-only">Cor</DescriptionTerm>
+                        <Text className="truncate">{vehicle.fuel}</Text>
+                      </ListItem>
+                      <ListItem className="flex items-center gap-1.5">
+                        <Text className="sr-only">Cor:</Text>
                         <PaletteIcon
                           className="h-3.5 w-3.5 shrink-0 text-red-600"
                           aria-hidden="true"
                         />
-                        <DescriptionDetails className="truncate">{vehicle.color}</DescriptionDetails>
-                      </Box>
-                    </DescriptionList>
+                        <Text className="truncate">{vehicle.color}</Text>
+                      </ListItem>
+                    </List>
 
                     <Box className="mt-auto flex flex-col gap-2 pt-4">
                       <ButtonLink

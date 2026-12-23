@@ -10,7 +10,7 @@ export function Footer() {
           Biazini Comércio de Veículos, Motos e Caminhões Limitada · CNPJ 44.539.985/0001-01 ·
           Rua Doutor Hamilton Prado, 801 — Franco da Rocha, SP
         </Text>
-        <Text className="mt-1.5 text-[11px] text-zinc-500">
+        <Text className="mt-1.5 text-[11px] text-zinc-400">
           Protótipo de demonstração comercial — Opala Consultoria
         </Text>
       </Container>

@@ -173,6 +173,7 @@ export function BrandBadge({ brand, size = "md" }: BrandLogoProps) {
 
   return (
     <Box
+      role="img"
       className={`flex shrink-0 items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-900/95 text-red-500 shadow-inner ${SIZE_CLASSES[size]}`}
       title={brand}
       aria-label={`Marca ${brand}`}

@@ -8,3 +8,6 @@ data/sessions.json
 data/users.json
 data/leads.json
 data/audit.json
+playwright-report/
+test-results/
+storybook-static/

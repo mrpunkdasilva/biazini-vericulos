@@ -7,9 +7,6 @@ import {
   Card,
   ClockIcon,
   Container,
-  DescriptionDetails,
-  DescriptionList,
-  DescriptionTerm,
   Heading,
   HelpCircleIcon,
   List,
@@ -344,39 +341,39 @@ export default function HomePage() {
               disponibilidade no pátio.
             </Text>
 
-            <DescriptionList className="mt-6 space-y-4 text-sm">
-              <Box className="flex items-start gap-3">
+            <List className="mt-6 space-y-4 text-sm">
+              <ListItem className="flex items-start gap-3">
                 <MapPinIcon className="mt-0.5 h-5 w-5 shrink-0 text-red-600" aria-hidden="true" />
                 <Box>
-                  <DescriptionTerm className="font-semibold text-zinc-950">Endereço</DescriptionTerm>
-                  <DescriptionDetails className="text-zinc-600">
+                  <Text className="font-semibold text-zinc-950">Endereço</Text>
+                  <Text className="text-zinc-600">
                     Rua Doutor Hamilton Prado, 801 — Centro / Vila Irma, Franco da Rocha - SP
-                  </DescriptionDetails>
+                  </Text>
                 </Box>
-              </Box>
+              </ListItem>
 
-              <Box className="flex items-start gap-3">
+              <ListItem className="flex items-start gap-3">
                 <ClockIcon className="mt-0.5 h-5 w-5 shrink-0 text-red-600" aria-hidden="true" />
                 <Box>
-                  <DescriptionTerm className="font-semibold text-zinc-950">
+                  <Text className="font-semibold text-zinc-950">
                     Horário de funcionamento
-                  </DescriptionTerm>
-                  <DescriptionDetails className="text-zinc-600">
+                  </Text>
+                  <Text className="text-zinc-600">
                     Segunda a Sexta: 09:00 às 18:00 · Sábado: 09:00 às 14:00 · Domingo: Fechado
-                  </DescriptionDetails>
+                  </Text>
                 </Box>
-              </Box>
+              </ListItem>
 
-              <Box className="flex items-start gap-3">
+              <ListItem className="flex items-start gap-3">
                 <PhoneIcon className="mt-0.5 h-5 w-5 shrink-0 text-red-600" aria-hidden="true" />
                 <Box>
-                  <DescriptionTerm className="font-semibold text-zinc-950">Telefones</DescriptionTerm>
-                  <DescriptionDetails className="text-zinc-600">
+                  <Text className="font-semibold text-zinc-950">Telefones</Text>
+                  <Text className="text-zinc-600">
                     WhatsApp: (11) 94189-5523 · Fixo: (11) 4819-7611
-                  </DescriptionDetails>
+                  </Text>
                 </Box>
-              </Box>
-            </DescriptionList>
+              </ListItem>
+            </List>
 
             <Box className="mt-6 flex flex-wrap gap-3">
               <ButtonLink
