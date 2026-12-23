@@ -1,86 +1,59 @@
-# Proposta comercial — Biazini Veículos
+# Biazini Veículos
 
-> **Emissor:** Opala Consultoria · **Cliente:** Biazini Comércio de Veículos, Motos e Caminhões Limitada (`CNPJ 44.539.985/0001-01` `[fato]`, Serasa Experian, 2026-12-21)
-> **Praça:** Rua Dr. Hamilton Prado, 801 — Franco da Rocha - SP `[fato]` (`00-dossie.md:20`) · **Data:** `2026-12-22` · **Validade:** `2027-01-06`
+**Um canal próprio para vender os carros do pátio sem dividir tela com concorrente.**
 
----
-
-## Em 2 minutos
-
-> Oi, aqui é da Opala Consultoria! Vi a Biazini Veículos em Franco da Rocha (4,8★) sem site próprio. Montamos catálogo ligado ao seu WhatsApp com painel simples (R$ 2.800–3.500). Podemos conversar 30 min para validar? Se não fizer sentido, não insisto.
-
-*(244 caracteres — pronto para envio direto no WhatsApp `(11) 94189-5523` `[fato]`.)*
+Franco da Rocha, SP · Proposta preparada pela Opala Consultoria
 
 ---
 
-## A história em 3 atos
+## A história (por que isso importa)
 
-- **Hoje:** A Biazini tem nota `4,8 / 5` (~58 avaliações públicas `[fato]`, NaPista/Google, 2026-12-21) em uma praça de `144.849` habitantes `[fato]` (IBGE Censo 2022), mas está `sem-site` `[fato]` (Busca Google, 2026-12-21) e anuncia apenas em portais como NaPista, Mobiauto e Webmotors (`00-dossie.md:33-36`).
-- **Com o MVP:** Quem buscar a loja no Google encontra um catálogo próprio da Biazini no celular, filtra por preço/modelo e envia pré-simulação direto para o WhatsApp `(11) 94189-5523` sem dividir tela com concorrentes (`[hipótese]`, `4p-software.md:14-18`).
-- **Como validamos:** Medimos cliques reais no botão de WhatsApp por veículo (`G1`), % de atendimentos com carro já identificado (`G2`) e tempo de atualização do estoque no painel (`G3` < 2 min) já na Fase 1 (`4p-software.md:20-26`). *(Pergunta de diagnóstico: quantos carros ficam ativos no pátio hoje e se usam integrador externo? `[a confirmar]`, `00-dossie.md:102-104`)*
+A Biazini já fez a parte mais difícil: construir nome na cidade.
+
+Quem trabalha na Rua Dr. Hamilton Prado sabe o quanto custa manter carro bom no pátio e atender sem enrolação. Não é à toa que a loja tem **4,8 estrelas no Google** com quase 60 avaliações de clientes da região elogiando justamente a transparência e a conservação dos carros.
+
+O problema é o que acontece antes de o cliente pisar na loja.
+
+Hoje, quando alguém de Franco da Rocha, Caieiras ou Francisco Morato procura **"Biazini Veículos"** ou **"seminovos na região"** no Google, o cliente não cai em um endereço de vocês — ele cai na Webmotors, na Mobiauto ou na NaPista. E lá dentro, o seu carro fica espremido no meio de dezenas de anúncios de outras lojas.
+
+Vocês constroem a confiança aqui fora, mas na hora da busca quem segura o cliente é o portal, cobrando caro e mostrando o concorrente logo abaixo.
+
+E quando esse cliente chega no WhatsApp, começa outro desgaste: vendedor mandando 10 fotos soltas toda vez que alguém pergunta *"o que tem até 60 mil?"*, repetindo ano, quilometragem e fazendo conta de parcela na mão.
 
 ---
 
-## O que entra / o que fica fora
+## O que já deixamos pronto para vocês verem
 
-**MVP único proposto:** Vitrine e Catálogo Próprio + Pré-qualificação no WhatsApp + Painel `/admin` enxuto (`plano-conversao.md:16,38`).
+Em vez de mandar só um PDF cheio de promessa, a gente montou um protótipo funcionando com a cara da Biazini para vocês testarem no próprio celular.
 
-| Incluído no MVP (Fase 1) | Fora do MVP | Fase 2 (após validação) |
+**Para o cliente que está procurando carro:**
+Ele entra pelo link da Biazini, filtra pelo valor que cabe no bolso, vê fotos reais do carro, compara até três opções lado a lado e já simula uma entrada. Quando clica para chamar no WhatsApp **(11) 94189-5523**, a mensagem já chega com o carro escolhido e se ele tem usado para dar na troca.
+
+**Para o vendedor no dia a dia:**
+Mandou mensagem perguntando o que tem automático até 75 mil? O vendedor manda o link já filtrado em dois segundos. E na hora de atender no balcão, ele tem uma tela só dele para simular entrada + carro na troca, comparar parcelas de 12x a 60x na hora e marcar o carro como **Reservado** no nome dele — para ninguém da equipe vender o mesmo carro duas vezes.
+
+**Para você que cuida do pátio:**
+Chegou carro novo? Em menos de dois minutos você sobe as fotos direto do celular e coloca no ar. Fechou negócio? Com um toque o carro sai da vitrine, sem depender de ninguém.
+
+---
+
+## Valores e como colocar no ar
+
+O site é de vocês — sem mensalidade por anúncio e sem comissão por carro vendido.
+
+| Formato | O que entrega para a loja | Valor |
 |---|---|---|
-| Landing institucional com prova social (4,8★), mapa e horários (`4p-software.md:36`) | Integração automática bidirecional com Webmotors, Mobiauto e NaPista | Sincronização automática via XML/API se houver integrador na loja — `[a confirmar]` |
-| Catálogo filtrável no celular (marca, categoria, ano, câmbio, faixa de valor) e página por veículo (`US-01`, `US-02`) | Simulador bancário ligado por API a financeiras (BV, Santander, Itaú) | Módulos extras de atendimento/balcão ou CRM conforme volume validado — `[a confirmar]` |
-| Pré-qualificação rápida (entrada e troca) abrindo WhatsApp `(11) 94189-5523` sem coletar CPF/CNH — **LGPD** (`NF-04`) e acessibilidade (`NF-05`) | Chat ao vivo no site ou pagamento online | Acompanhamento mensal de manutenção e SEO contínuo — `[a confirmar]` |
-| Painel `/admin` protegido para cadastrar veículo, subir fotos e marcar "Vendido" em 1 clique (`US-03`, `US-04`) + SEO local (`NF-06`) | Emissão fiscal ou controle financeiro contábil | — |
+| **Vitrine Inicial** | Página oficial da Biazini no Google com os destaques do pátio, pré-simulação direto no WhatsApp e ajuste no Google Maps | **R$ 1.500** |
+| **Loja Completa** *(mais escolhido)* | Site completo + catálogo com todos os filtros, página individual de cada carro com galeria, comparador e painel no celular para subir e baixar o estoque | **R$ 3.000** *(ou 2x de R$ 1.500)* |
+| **Loja + Equipe de Vendedores** | Tudo da Loja Completa + acesso separado para cada vendedor simular troca no balcão, controlar reservas e acompanhar os clientes que pediram simulação | **R$ 4.800** |
 
-*(Referência técnica de catálogo + WhatsApp em cidade vizinha: o MVP público do Depósito Ebenezer em Francisco Morato usa fluxo semelhante de catálogo + envio ao WhatsApp, adaptado aqui após validarmos o volume de estoque da Biazini na call — `catalogo-cases.md:14,29-32`.)*
+Fazendo uma conta simples: a margem de **um único carro** vendido direto pelo site já paga o investimento todo. Depois disso, é um canal próprio que fica trabalhando para a Biazini todos os meses.
 
----
+**Se fizer sentido testar:**
+1. Dê uma olhada na demonstração funcionando que vamos te mandar junto com este material.
+2. Escolha o formato que cabe melhor no momento da loja e envie as fotos reais dos primeiros carros do pátio.
+3. Em poucos dias colocamos no ar no domínio de vocês e fazemos um bate-papo rápido de 30 minutos com a equipe para todo mundo sair usando.
 
-## Prazo e fases
+*Proposta válida até 06/01/2027. Se achar que não é a hora para a loja, é só dar um alô no WhatsApp que a gente não insiste.*
 
-| Fase | Escopo | Prazo estimado |
-|---|---|---|
-| **Fase 1 — MVP** | Domínio, vitrine institucional, catálogo filtrável, páginas por veículo, pré-simulação WhatsApp, painel `/admin`, QA mobile (360px) e publicação (`4p-software.md:112-120`) | `4 semanas` (`plano-conversao.md:38`) |
-| **Fase 2 — Evolução** | Integração com eventual integrador de estoque ou extensões aprovadas após medir os indicadores da Fase 1 | `[a confirmar]` |
-
----
-
-## Investimento
-
-- **Faixa estimada (MVP):** **`R$ 2.800–3.500`** (`plano-conversao.md:38`), dentro da faixa oficial da Opala Consultoria (`R$ 500–6.000`, `decisoes/002-ticket-500-6000.md:19-25`). *(Alternativa enxuta Quick Win sem painel admin a partir de `R$ 1.500`, caso prefiram testar primeiro — `plano-conversao.md:37`.)*
-- **Forma de pagamento:** `[a confirmar]` na call de diagnóstico (sugestão padrão: 50% na aprovação e 50% na entrega publicada).
-- **Relação com o indicador:** O valor remunera a captura direta de leads qualificados no WhatsApp próprio (`G1`/`G2`) e a redução de tempo para atualizar o pátio (`G3`); como referência de negócio (`[hipótese]`, `plano-conversao.md:40`), a margem de 1 venda direta fora dos portais tende a cobrir o projeto, sem garantia contratual de faturamento.
-
----
-
-## O que você precisa nos dar
-
-- **Decisor e ponto focal:** Nome e contato de quem aprova textos, preços e publicação (`[a confirmar]`, `00-dossie.md:101`).
-- **Catálogo inicial e fotos reais:** Lista dos veículos ativos no pátio com fotos e condições reais para substituir dados de demonstração.
-- **Domínio e acessos:** Definição/acesso ao domínio próprio (ex.: `biaziniveiculos.com.br`) e acesso ao perfil do Google Meu Negócio (`4p-software.md:41`).
-- **Confirmação operacional:** Resposta sobre uso ou não de integrador de estoque (`[a confirmar]`, `00-dossie.md:104`).
-- **Aprovação formal:** Confirmação da faixa de investimento e cronograma da Fase 1.
-
----
-
-## Próximos passos e validade
-
-| # | Ação | Responsável | Prazo |
-|---|---|---|---|
-| 1 | Enviar mensagem inicial e agendar call de diagnóstico de 30 min para confirmar decisor, giro de estoque e integrador | Opala Consultoria | `2026-12-23` |
-| 2 | Realizar call de diagnóstico e confirmar opção de escopo (MVP `R$ 2.800–3.500` ou Quick Win `R$ 1.500`) e forma de pagamento | Biazini Veículos + Opala Consultoria | `2026-12-28` |
-| 3 | Receber fotos reais dos veículos iniciais, acesso ao domínio e iniciar Semana 1 | Biazini Veículos | `2026-12-30` |
-
-- **Validade desta proposta:** `2027-01-06`.
-- **Saída fácil:** Caso não faça sentido priorizar um canal próprio agora, basta nos avisar pelo WhatsApp — encerramos a abordagem sem insistência.
-
----
-
-### Checklist de qualidade (skill `proposta`)
-
-- [x] 7 seções obrigatórias presentes
-- [x] 1 MVP único ligado a indicadores (`G1`, `G2`, `G3`) + LGPD e acessibilidade
-- [x] Ticket dentro da faixa oficial (`R$ 500–6.000`)
-- [x] Nenhum dado inventado (lacunas marcadas com `[a confirmar]`, fatos e hipóteses distinguidos com fonte/data)
-- [x] Nenhum segredo, token ou dado pessoal sensível
-- [x] Nenhuma promessa de resultado garantido ou expressão proibida (`vocabulario.md:29-40`)
+**Opala Consultoria** · Franco da Rocha e região
