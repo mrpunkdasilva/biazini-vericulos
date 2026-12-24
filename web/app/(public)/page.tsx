@@ -9,6 +9,7 @@ import {
   Container,
   Heading,
   HelpCircleIcon,
+  Img,
   List,
   ListItem,
   MapPinIcon,
@@ -111,12 +112,13 @@ export default function HomePage() {
           <Box className="lg:col-span-5">
             <Card variant="outlined" className="border-zinc-800 bg-zinc-900/90 p-6 text-white">
               <Box className="mb-5 flex justify-center rounded-xl bg-black p-4">
-                <img
+                <Img
                   src="/logo.jpeg"
                   alt="Biazini Veículos — Seminovos em Franco da Rocha"
                   width={360}
                   height={240}
-                  className="h-32 w-auto object-contain"
+                  fit="contain"
+                  className="h-32 w-auto"
                 />
               </Box>
 

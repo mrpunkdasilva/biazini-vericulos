@@ -7,6 +7,7 @@ import {
   Button,
   ChevronLeftIcon,
   ChevronRightIcon,
+  Img,
   Text,
 } from "@opalacorp/ametista";
 import { BrandBadge } from "@/components/brand-badge";
@@ -52,10 +53,11 @@ export function VehicleGallery({
         }`}
       >
         {currentUrl ? (
-          <img
+          <Img
             src={currentUrl}
             alt={`${brand} ${model} ${year} — foto ${boundedIndex + 1}`}
-            className="h-full w-full object-cover"
+            fit="cover"
+            className="h-full w-full"
           />
         ) : (
           <Box className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[radial-gradient(circle_at_50%_40%,rgba(220,38,38,0.2),transparent_65%)] p-8 text-center">
@@ -123,10 +125,11 @@ export function VehicleGallery({
                     : "border-zinc-200! opacity-75 hover:opacity-100"
                 }`}
               >
-                <img
+                <Img
                   src={url}
                   alt={`Miniatura ${idx + 1} de ${brand} ${model}`}
-                  className="h-full w-full object-cover"
+                  fit="cover"
+                  className="h-full w-full"
                 />
               </Button>
             );

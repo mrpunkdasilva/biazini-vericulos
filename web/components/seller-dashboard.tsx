@@ -25,6 +25,7 @@ import {
   Drawer,
   ExternalLinkIcon,
   Heading,
+  Img,
   InboxIcon,
   Input,
   KpiGrid,
@@ -37,7 +38,6 @@ import {
   SegmentedControl,
   Select,
   ShieldCheckIcon,
-  SidebarIcon,
   SidebarNav,
   Span,
   Text,
@@ -333,7 +333,7 @@ export function SellerDashboard({
         return prev.filter((item) => item !== id);
       }
       if (prev.length >= 3) {
-        toast({ message: "Você pode comparar até 3 veículos por vez." });
+        toast({ message: "Você pode comparar até 3 veículos por vez.", tone: "warning" });
         return prev;
       }
       return [...prev, id];
@@ -417,6 +417,7 @@ export function SellerDashboard({
         }
         toast({
           message: `${payload.vehicle.brand} ${payload.vehicle.model} marcado como ${STATUS_LABELS[nextStatus]}.`,
+          tone: "success",
         });
       } else {
         toast({
@@ -432,7 +433,7 @@ export function SellerDashboard({
   async function copyProposalText(text: string) {
     try {
       await navigator.clipboard.writeText(text);
-      toast({ message: "Resumo copiado para colar no WhatsApp do cliente." });
+      toast({ message: "Resumo copiado para colar no WhatsApp do cliente.", tone: "success" });
     } catch {
       toast({
         message: "Não foi possível copiar automaticamente. Use o botão Enviar no WhatsApp.",
@@ -522,10 +523,11 @@ export function SellerDashboard({
             <Box className="flex items-center gap-3 py-1">
               <Box className="flex h-12 w-18 shrink-0 items-center justify-center overflow-hidden rounded-md border border-zinc-200 bg-zinc-950">
                 {row.images[0] ? (
-                  <img
+                  <Img
                     src={row.images[0]}
                     alt={`${row.brand} ${row.model}`}
-                    className="h-full w-full object-cover"
+                    fit="cover"
+                    className="h-full w-full"
                   />
                 ) : (
                   <BrandBadge brand={row.brand} size="sm" />
@@ -767,38 +769,26 @@ export function SellerDashboard({
       sidebarLabel="Menu do vendedor"
       mobileToggleLabel="Abrir menu"
       mobileCloseLabel="Fechar menu"
+      desktopCollapsible
+      desktopToggleLabel="Alternar menu lateral"
+      desktopSidebarOpen={desktopSidebarOpen}
+      onDesktopSidebarOpenChange={setDesktopSidebarOpen}
       sidebarOpen={mobileSidebarOpen}
       onSidebarOpenChange={setMobileSidebarOpen}
       headerClassName="border-b border-zinc-200 bg-white"
-      sidebarClassName={
-        desktopSidebarOpen
-          ? "lg:block! lg:sticky! lg:top-16! lg:self-start! lg:h-[calc(100dvh-4rem)]! overflow-x-clip border-r border-zinc-200 bg-white lg:[&>div]:flex lg:[&>div]:h-full! lg:[&>div]:max-h-full! lg:[&>div]:flex-col lg:[&>div]:p-0!"
-          : "hidden!"
-      }
+      sidebarClassName="border-r border-zinc-200 bg-white"
       mainClassName="bg-zinc-50/70"
       header={
         <Box className="flex w-full items-center justify-between gap-4">
           <Box className="flex items-center gap-3">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              className="hidden! lg:inline-flex! min-h-10 min-w-10 px-0!"
-              aria-expanded={desktopSidebarOpen}
-              aria-label={
-                desktopSidebarOpen ? "Fechar menu lateral" : "Abrir menu lateral"
-              }
-              title={desktopSidebarOpen ? "Fechar menu" : "Abrir menu"}
-              onClick={() => setDesktopSidebarOpen((prev) => !prev)}
-            >
-              <SidebarIcon className="h-4 w-4" aria-hidden="true" />
-            </Button>
-            <img
+            <Img
               src="/icon.jpeg"
               alt="Biazini Veículos"
               width={36}
               height={36}
-              className="h-9 w-9 rounded-lg border border-zinc-200 object-cover"
+              fit="cover"
+              radius="lg"
+              className="h-9 w-9 border border-zinc-200"
             />
             <Box>
               <Text className="text-sm font-extrabold tracking-tight text-zinc-950">
@@ -1111,10 +1101,11 @@ export function SellerDashboard({
                         >
                           <Box className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-950">
                             {vehicle.images[0] ? (
-                              <img
+                              <Img
                                 src={vehicle.images[0]}
                                 alt={`${vehicle.brand} ${vehicle.model}`}
-                                className="h-full w-full object-cover transition duration-300 hover:scale-105"
+                                fit="cover"
+                                className="h-full w-full transition duration-300 hover:scale-105"
                               />
                             ) : (
                               <Box className="flex h-full w-full items-center justify-center">
@@ -1336,10 +1327,11 @@ export function SellerDashboard({
                 <Card variant="outlined" className="space-y-4 border-zinc-200 bg-white p-6 lg:col-span-5">
                   <Box className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-zinc-200 bg-zinc-950">
                     {calculatorVehicle.images[0] ? (
-                      <img
+                      <Img
                         src={calculatorVehicle.images[0]}
                         alt={`${calculatorVehicle.brand} ${calculatorVehicle.model}`}
-                        className="h-full w-full object-cover"
+                        fit="cover"
+                        className="h-full w-full"
                       />
                     ) : (
                       <Box className="flex h-full w-full items-center justify-center">

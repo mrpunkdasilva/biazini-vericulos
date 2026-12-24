@@ -11,7 +11,9 @@ import {
   Card,
   CheckCircleIcon,
   Container,
+  Form,
   Heading,
+  Img,
   Input,
   List,
   ListItem,
@@ -76,12 +78,13 @@ export function AdminLoginForm({ portal = "admin" }: { portal?: "admin" | "vende
           <Box className="flex flex-col justify-between bg-gradient-to-br from-zinc-900 via-zinc-950 to-black p-8 text-white lg:col-span-5">
             <Box>
               <Box className="mb-6 flex justify-center rounded-xl bg-black p-4">
-                <img
+                <Img
                   src="/logo.jpeg"
                   alt="Biazini Veículos — Logo oficial"
                   width={220}
                   height={110}
-                  className="h-20 w-auto object-contain"
+                  fit="contain"
+                  className="h-20 w-auto"
                 />
               </Box>
               <Badge tone="danger" appearance="soft">
@@ -144,7 +147,7 @@ export function AdminLoginForm({ portal = "admin" }: { portal?: "admin" | "vende
               </Text>
             </Box>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <Form onSubmit={handleSubmit} spacing="md">
               <Input
                 label="E-mail"
                 name="email"
@@ -182,7 +185,7 @@ export function AdminLoginForm({ portal = "admin" }: { portal?: "admin" | "vende
                   Entrar no painel
                 </Button>
               </Box>
-            </form>
+            </Form>
 
             <Box className="mt-6 flex justify-center border-t border-zinc-100 pt-5">
               <ButtonLink

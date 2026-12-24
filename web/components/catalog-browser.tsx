@@ -17,6 +17,7 @@ import {
   DropletIcon,
   GaugeIcon,
   Heading,
+  Img,
   Input,
   LayoutGridIcon,
   Link,
@@ -184,6 +185,7 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
       if (prev.length >= 3) {
         toast({
           message: "Você pode comparar até 3 veículos por vez.",
+          tone: "warning",
         });
         return prev;
       }
@@ -194,7 +196,7 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
   async function handleCopyFilteredLink() {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      toast({ message: "Link desta busca copiado para compartilhar." });
+      toast({ message: "Link desta busca copiado para compartilhar.", tone: "success" });
     } catch {
       toast({
         message: "Não foi possível copiar automaticamente. Copie o endereço do navegador.",
@@ -552,10 +554,11 @@ export function CatalogBrowser({ vehicles }: { vehicles: Vehicle[] }) {
                       }
                     >
                       {vehicle.images[0] ? (
-                        <img
+                        <Img
                           src={vehicle.images[0]}
                           alt={`${vehicleTitle} ${vehicle.year}`}
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          fit="cover"
+                          className="h-full w-full transition-transform duration-300 group-hover:scale-105"
                         />
                       ) : (
                         <Box className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[radial-gradient(circle_at_50%_40%,rgba(220,38,38,0.18),transparent_65%)] p-6 text-center">

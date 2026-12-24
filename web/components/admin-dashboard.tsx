@@ -25,8 +25,10 @@ import {
   EditIcon,
   ExternalLinkIcon,
   FileUpload,
+  Form,
   Heading,
   HistoryIcon,
+  Img,
   InboxIcon,
   Input,
   KeyRoundIcon,
@@ -41,7 +43,6 @@ import {
   SegmentedControl,
   Select,
   ShieldCheckIcon,
-  SidebarIcon,
   SidebarNav,
   Span,
   Text,
@@ -633,10 +634,11 @@ export function AdminDashboard({
             <Box className="flex items-center gap-3 py-1">
               <Box className="flex h-12 w-18 shrink-0 items-center justify-center overflow-hidden rounded-md border border-zinc-200 bg-zinc-950">
                 {row.images[0] ? (
-                  <img
+                  <Img
                     src={row.images[0]}
                     alt={`${row.brand} ${row.model}`}
-                    className="h-full w-full object-cover"
+                    fit="cover"
+                    className="h-full w-full"
                   />
                 ) : (
                   <BrandBadge brand={row.brand} size="sm" />
@@ -920,7 +922,7 @@ export function AdminDashboard({
       });
       const payload = (await response.json()) as { user?: PublicUser; error?: string };
       if (!response.ok || !payload.user) {
-        toast({ message: payload.error ?? "Erro ao cadastrar usuário." });
+        toast({ message: payload.error ?? "Erro ao cadastrar usuário.", tone: "danger" });
         return;
       }
 
@@ -933,6 +935,7 @@ export function AdminDashboard({
       });
       toast({
         message: `${payload.user.name} (${payload.user.role === "admin" ? "Administrador" : "Vendedor"}) cadastrado com sucesso.`,
+        tone: "success",
       });
       setUserName("");
       setUserEmail("");
@@ -964,11 +967,14 @@ export function AdminDashboard({
       });
       const payload = (await response.json()) as { user?: PublicUser; error?: string };
       if (!response.ok || !payload.user) {
-        toast({ message: payload.error ?? "Não foi possível salvar os dados do integrante." });
+        toast({
+          message: payload.error ?? "Não foi possível salvar os dados do integrante.",
+          tone: "danger",
+        });
         return;
       }
       setUsers((prev) => prev.map((u) => (u.id === payload.user!.id ? payload.user! : u)));
-      toast({ message: `Dados de ${payload.user.name} atualizados.` });
+      toast({ message: `Dados de ${payload.user.name} atualizados.`, tone: "success" });
     } finally {
       setUserBusyId(null);
     }
@@ -978,7 +984,7 @@ export function AdminDashboard({
     event.preventDefault();
     if (!inspectedUser) return;
     if (resetUserPassword.length < 8) {
-      toast({ message: "A nova senha deve ter no mínimo 8 caracteres." });
+      toast({ message: "A nova senha deve ter no mínimo 8 caracteres.", tone: "warning" });
       return;
     }
 
@@ -992,7 +998,7 @@ export function AdminDashboard({
       });
       const payload = (await response.json()) as { user?: PublicUser; error?: string };
       if (!response.ok || !payload.user) {
-        toast({ message: payload.error ?? "Erro ao redefinir senha." });
+        toast({ message: payload.error ?? "Erro ao redefinir senha.", tone: "danger" });
         return;
       }
 
@@ -1006,6 +1012,7 @@ export function AdminDashboard({
       setResetUserPassword("");
       toast({
         message: `Senha de ${payload.user.name} redefinida e sessões antigas encerradas.`,
+        tone: "success",
       });
     } finally {
       setUserBusyId(null);
@@ -1133,36 +1140,26 @@ export function AdminDashboard({
       sidebarLabel="Menu administrativo"
       mobileToggleLabel="Abrir menu"
       mobileCloseLabel="Fechar menu"
+      desktopCollapsible
+      desktopToggleLabel="Alternar menu lateral"
+      desktopSidebarOpen={desktopSidebarOpen}
+      onDesktopSidebarOpenChange={setDesktopSidebarOpen}
       sidebarOpen={mobileSidebarOpen}
       onSidebarOpenChange={setMobileSidebarOpen}
       headerClassName="border-b border-zinc-200 bg-white"
-      sidebarClassName={
-        desktopSidebarOpen
-          ? "lg:block! lg:sticky! lg:top-16! lg:self-start! lg:h-[calc(100dvh-4rem)]! overflow-x-clip border-r border-zinc-200 bg-white lg:[&>div]:flex lg:[&>div]:h-full! lg:[&>div]:max-h-full! lg:[&>div]:flex-col lg:[&>div]:p-0!"
-          : "hidden!"
-      }
+      sidebarClassName="border-r border-zinc-200 bg-white"
       mainClassName="bg-zinc-50/70"
       header={
         <Box className="flex w-full items-center justify-between gap-4">
           <Box className="flex items-center gap-3">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              className="hidden! lg:inline-flex! min-h-10 min-w-10 px-0!"
-              aria-expanded={desktopSidebarOpen}
-              aria-label={desktopSidebarOpen ? "Fechar menu lateral" : "Abrir menu lateral"}
-              title={desktopSidebarOpen ? "Fechar menu" : "Abrir menu"}
-              onClick={() => setDesktopSidebarOpen((prev) => !prev)}
-            >
-              <SidebarIcon className="h-4 w-4" aria-hidden="true" />
-            </Button>
-            <img
+            <Img
               src="/icon.jpeg"
               alt="Biazini Veículos"
               width={36}
               height={36}
-              className="h-9 w-9 rounded-lg border border-zinc-200 object-cover"
+              fit="cover"
+              radius="lg"
+              className="h-9 w-9 border border-zinc-200"
             />
             <Box>
               <Text className="text-sm font-extrabold tracking-tight text-zinc-950">
@@ -1560,7 +1557,7 @@ export function AdminDashboard({
 
             <Box className="grid gap-6 xl:grid-cols-12">
               <Card variant="outlined" className="border-zinc-200 bg-white p-6 xl:col-span-8">
-                <form onSubmit={handleSubmitForm} className="space-y-6">
+                <Form onSubmit={handleSubmitForm} spacing="lg">
                   <Box>
                     <Heading
                       level={2}
@@ -1702,10 +1699,12 @@ export function AdminDashboard({
                                   key={url}
                                   className="overflow-hidden rounded-lg border border-zinc-200 bg-white"
                                 >
-                                  <img
+                                  <Img
                                     src={url}
                                     alt={`Foto ${idx + 1} do veículo`}
-                                    className="aspect-[16/10] w-full object-cover"
+                                    aspectRatio="16/10"
+                                    fit="cover"
+                                    className="w-full"
                                   />
                                   <Box className="flex items-center justify-between gap-1 p-2">
                                     {idx === 0 ? (
@@ -1785,7 +1784,7 @@ export function AdminDashboard({
                       Cancelar
                     </Button>
                   </Box>
-                </form>
+                </Form>
               </Card>
 
               {/* Live preview card */}
@@ -1800,10 +1799,11 @@ export function AdminDashboard({
                 </Box>
                 <Box className="flex aspect-[16/10] w-full items-center justify-center bg-zinc-950">
                   {uploadedImages[0] || isHttpImageUrl(manualImageUrl) ? (
-                    <img
+                    <Img
                       src={uploadedImages[0] || manualImageUrl.trim()}
                       alt="Prévia do veículo"
-                      className="h-full w-full object-cover"
+                      fit="cover"
+                      className="h-full w-full"
                     />
                   ) : (
                     <BrandBadge brand={brand || "Biazini"} size="md" />
@@ -1885,7 +1885,7 @@ export function AdminDashboard({
                   </Text>
                 </Box>
 
-                <form onSubmit={handleCreateUser} className="space-y-4">
+                <Form onSubmit={handleCreateUser} spacing="md">
                   <Input
                     label="Nome completo"
                     required
@@ -1959,7 +1959,7 @@ export function AdminDashboard({
                   >
                     {creatingUser ? "Cadastrando..." : "Criar acesso"}
                   </Button>
-                </form>
+                </Form>
               </Card>
 
               <Card variant="outlined" className="border-zinc-200 bg-white p-6 xl:col-span-8">
@@ -2279,7 +2279,7 @@ export function AdminDashboard({
             </DescriptionList>
 
             {/* Editable member details */}
-            <form onSubmit={handleSaveUserDetails} className="space-y-4">
+            <Form onSubmit={handleSaveUserDetails} spacing="md">
               <Text className="text-xs font-bold uppercase tracking-wider text-zinc-500">
                 Dados cadastrais e lotação
               </Text>
@@ -2328,7 +2328,7 @@ export function AdminDashboard({
               >
                 {userBusyId === inspectedUser.id ? "Salvando..." : "Salvar detalhes"}
               </Button>
-            </form>
+            </Form>
 
             {/* Password Reset Section */}
             <Box className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
@@ -2338,7 +2338,7 @@ export function AdminDashboard({
               <Text className="mt-1 text-xs text-zinc-600">
                 Ao redefinir a senha, todas as sessões ativas desse usuário serão encerradas imediatamente.
               </Text>
-              <form onSubmit={handleResetUserPassword} className="mt-3 space-y-3">
+              <Form onSubmit={handleResetUserPassword} spacing="sm" className="mt-3">
                 <Input
                   label="Nova senha (mínimo 8 caracteres)"
                   type="text"
@@ -2366,7 +2366,7 @@ export function AdminDashboard({
                     Redefinir senha
                   </Button>
                 </Box>
-              </form>
+              </Form>
             </Box>
           </Box>
         )}

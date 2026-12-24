@@ -12,6 +12,7 @@ import {
   Drawer,
   ExternalLinkIcon,
   Heading,
+  Img,
   Text,
   TrashIcon,
 } from "@opalacorp/ametista";
@@ -81,10 +82,11 @@ export function VehicleCompareDrawer({
                 <Box className="space-y-3">
                   <Box className="relative aspect-[16/10] w-full overflow-hidden rounded-lg border border-zinc-200 bg-zinc-950">
                     {vehicle.images[0] ? (
-                      <img
+                      <Img
                         src={vehicle.images[0]}
                         alt={`${vehicle.brand} ${vehicle.model}`}
-                        className="h-full w-full object-cover"
+                        fit="cover"
+                        className="h-full w-full"
                       />
                     ) : (
                       <Box className="flex h-full w-full items-center justify-center">

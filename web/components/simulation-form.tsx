@@ -9,6 +9,7 @@ import {
   CheckCircleIcon,
   Container,
   CurrencyInput,
+  Form,
   Heading,
   Input,
   Link,
@@ -122,7 +123,7 @@ export function SimulationForm() {
             </Text>
           </Box>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <Form onSubmit={handleSubmit} spacing="md">
             <Input
               label="Seu nome"
               type="text"
@@ -194,7 +195,7 @@ export function SimulationForm() {
             <Text className="text-center text-xs text-zinc-500">
               Simulação inicial sujeita à análise de crédito das instituições financeiras parceiras.
             </Text>
-          </form>
+          </Form>
         </Card>
       </Container>
     </Region>

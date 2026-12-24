@@ -1,7 +1,7 @@
 @import "@opalacorp/ametista/styles.css";
 @import "tailwindcss";
 
-/* Keep portaled Ametista layers (Drawer, ConfirmDialog, Select, Toast) aligned with Biazini palette */
+/* Biazini Veículos palette tokens (automatically synced to portaled layers by AmetistaProvider v0.1.2) */
 :root,
 [data-skin="rubi"] {
   --am-color-background: #ffffff;

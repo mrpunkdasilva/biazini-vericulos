@@ -7,6 +7,7 @@ import {
   ButtonLink,
   CloseIcon,
   Container,
+  Img,
   LandmarkHeader,
   Link,
   MenuIcon,
@@ -35,12 +36,14 @@ export function Header() {
     <LandmarkHeader className="sticky top-0 z-40 border-b border-zinc-800 bg-zinc-950/95 text-white backdrop-blur-sm">
       <Container className="flex items-center justify-between py-2.5">
         <Link href="/" variant="inherit" underline="none" className="flex items-center gap-3">
-          <img
+          <Img
             src="/logo.jpeg"
             alt="Biazini Veículos — Seminovos em Franco da Rocha - SP"
             width={180}
             height={64}
-            className="h-14 w-auto rounded-lg object-contain sm:h-16"
+            fit="contain"
+            radius="lg"
+            className="h-14 w-auto sm:h-16"
           />
         </Link>
 

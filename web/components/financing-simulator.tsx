@@ -15,8 +15,10 @@ import {
   DescriptionList,
   DescriptionTerm,
   DropletIcon,
+  Form,
   GaugeIcon,
   Heading,
+  Img,
   Input,
   Link,
   PaletteIcon,
@@ -126,7 +128,7 @@ export function FinancingSimulator({ vehicle }: { vehicle: Vehicle }) {
                 WhatsApp da Biazini Veículos receber a proposta oficial.
               </Text>
 
-              <form onSubmit={handleSubmit} className="mt-6 space-y-6">
+              <Form onSubmit={handleSubmit} spacing="lg" className="mt-6">
                 {/* Down payment using Ametista CurrencyInput */}
                 <Box>
                   <CurrencyInput
@@ -278,7 +280,7 @@ export function FinancingSimulator({ vehicle }: { vehicle: Vehicle }) {
                     Privacidade garantida: não coletamos CPF nem salvamos dados neste site (LGPD).
                   </Text>
                 </Box>
-              </form>
+              </Form>
             </Card>
           </Box>
 
@@ -287,10 +289,11 @@ export function FinancingSimulator({ vehicle }: { vehicle: Vehicle }) {
             <Card variant="outlined" className="overflow-hidden border-zinc-200 bg-white">
               <Box className="flex h-48 items-center justify-center bg-gradient-to-br from-zinc-900 via-zinc-950 to-black">
                 {vehicle.images[0] ? (
-                  <img
+                  <Img
                     src={vehicle.images[0]}
                     alt={`${vehicleTitle} ${vehicle.year}`}
-                    className="h-full w-full object-cover"
+                    fit="cover"
+                    className="h-full w-full"
                   />
                 ) : (
                   <Box className="flex flex-col items-center gap-2 text-center">

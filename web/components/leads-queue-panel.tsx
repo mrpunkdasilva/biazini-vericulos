@@ -14,6 +14,7 @@ import {
   DescriptionList,
   DescriptionTerm,
   Drawer,
+  Form,
   Heading,
   InboxIcon,
   Input,
@@ -394,7 +395,7 @@ export function LeadsQueuePanel({
             </Text>
           </Box>
 
-          <form onSubmit={handleCreateCounterLead} className="space-y-4">
+          <Form onSubmit={handleCreateCounterLead} spacing="md">
             <Input
               label="Primeiro nome do cliente"
               required
@@ -454,7 +455,7 @@ export function LeadsQueuePanel({
             >
               {submittingNew ? "Salvando..." : "Registrar atendimento"}
             </Button>
-          </form>
+          </Form>
         </Card>
 
         <Card variant="outlined" className="space-y-4 border-zinc-200 bg-white p-6 xl:col-span-8">
@@ -544,7 +545,7 @@ export function LeadsQueuePanel({
               </Button>
             )}
 
-            <form onSubmit={handleSaveLeadDrawer} className="space-y-4">
+            <Form onSubmit={handleSaveLeadDrawer} spacing="md">
               <Select
                 label="Etapa do atendimento"
                 value={editStatus}
@@ -589,7 +590,7 @@ export function LeadsQueuePanel({
               >
                 {busyId === selectedLead.id ? "Salvando..." : "Salvar atualização"}
               </Button>
-            </form>
+            </Form>
           </Box>
         )}
       </Drawer>
