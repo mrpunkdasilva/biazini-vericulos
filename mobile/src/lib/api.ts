@@ -57,11 +57,31 @@ export async function apiFetchVehicles(
   };
 }
 
+export const DEMO_ACCOUNTS: Record<
+  "admin" | "vendedor",
+  { email: string; name: string; password: string; role: "admin" | "vendedor" }
+> = {
+  admin: {
+    email: "admin@biaziniveiculos.com.br",
+    name: "Gestão Biazini",
+    password: "demo-admin-local",
+    role: "admin",
+  },
+  vendedor: {
+    email: "vendedor@biaziniveiculos.com.br",
+    name: "Vendedor Balcão",
+    password: "demo-vendedor-local",
+    role: "vendedor",
+  },
+};
+
 export async function apiLogin(
   apiBaseUrl: string,
   email: string,
   password: string
 ): Promise<{ ok: boolean; session?: SessionInfo; error?: string; offline?: boolean }> {
+  const normalizedEmail = email.trim().toLowerCase();
+
   try {
     const res = await fetchJson<{
       ok?: boolean;
@@ -71,24 +91,46 @@ export async function apiLogin(
       error?: string;
     }>(`${apiBaseUrl}/api/auth/login`, {
       method: "POST",
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email: normalizedEmail, password }),
     });
 
     if (res.ok && res.data.role) {
       return {
         ok: true,
+        offline: false,
         session: {
-          email: res.data.email ?? email,
-          name: res.data.name ?? email.split("@")[0],
+          email: res.data.email ?? normalizedEmail,
+          name: res.data.name ?? normalizedEmail.split("@")[0],
           role: res.data.role,
           exp: Date.now() + 8 * 60 * 60 * 1000,
         },
       };
     }
 
-    return { ok: false, error: res.data.error ?? "Credenciais inválidas." };
+    return { ok: false, offline: false, error: res.data.error ?? "Credenciais inválidas." };
   } catch {
-    return { ok: false, offline: true, error: "Servidor indisponível no momento." };
+    // Offline fallback: matches mock demo accounts after attempting the real API first.
+    const matched = Object.values(DEMO_ACCOUNTS).find(
+      (account) => account.email.toLowerCase() === normalizedEmail
+    );
+    if (matched) {
+      return {
+        ok: true,
+        offline: true,
+        session: {
+          email: matched.email,
+          name: matched.name,
+          role: matched.role,
+          exp: Date.now() + 8 * 60 * 60 * 1000,
+        },
+      };
+    }
+
+    return {
+      ok: false,
+      offline: true,
+      error: "Servidor indisponível. Use um dos acessos de demonstração.",
+    };
   }
 }
 

@@ -12,6 +12,7 @@ import {
   apiUpdateLead,
   apiUpdateVehicleStatus,
   DEFAULT_API_URL,
+  DEMO_ACCOUNTS,
 } from "@/lib/api";
 import type { CatalogFilters } from "@/lib/catalog";
 import type {
@@ -255,8 +256,12 @@ export function BiaziniProvider({ children }: { children: React.ReactNode }) {
       const res = await apiLogin(apiBaseUrl, email.trim(), password);
       if (res.ok && res.session) {
         setSession(res.session);
+        if (res.offline) {
+          setIsOfflineFallback(true);
+          setLeads((prev) => (prev.length > 0 ? prev : DEMO_LEADS));
+        }
         await saveSecureItem(SESSION_STORAGE_KEY, JSON.stringify(res.session));
-        return { ok: true };
+        return { ok: true, demoMode: res.offline };
       }
       return {
         ok: false,
@@ -267,20 +272,26 @@ export function BiaziniProvider({ children }: { children: React.ReactNode }) {
     [apiBaseUrl]
   );
 
-  const enterDemoRole = useCallback(async (role: UserRole) => {
-    const demoSession: SessionInfo = {
-      email:
-        role === "admin"
-          ? "admin@biaziniveiculos.com.br"
-          : "vendedor@biaziniveiculos.com.br",
-      name: role === "admin" ? "Gestão Biazini" : "Vendedor Balcão",
-      role,
-      exp: Date.now() + 8 * 60 * 60 * 1000,
-    };
-    setSession(demoSession);
-    setLeads(DEMO_LEADS);
-    await saveSecureItem(SESSION_STORAGE_KEY, JSON.stringify(demoSession));
-  }, []);
+  const enterDemoRole = useCallback(
+    async (role: UserRole) => {
+      const account = DEMO_ACCOUNTS[role];
+      const res = await login(account.email, account.password);
+      if (!res.ok) {
+        // Even if the online server rejects the demo password, keep local demo UX usable.
+        const demoSession: SessionInfo = {
+          email: account.email,
+          name: account.name,
+          role: account.role,
+          exp: Date.now() + 8 * 60 * 60 * 1000,
+        };
+        setSession(demoSession);
+        setIsOfflineFallback(true);
+        setLeads((prev) => (prev.length > 0 ? prev : DEMO_LEADS));
+        await saveSecureItem(SESSION_STORAGE_KEY, JSON.stringify(demoSession));
+      }
+    },
+    [login]
+  );
 
   const logout = useCallback(async () => {
     await apiLogout(apiBaseUrl);

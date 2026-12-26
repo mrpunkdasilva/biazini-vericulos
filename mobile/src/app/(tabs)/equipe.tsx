@@ -20,9 +20,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { AppText } from "@/components/AppText";
 import { BrandMark } from "@/components/BrandMark";
-import { SkeletonKpiGrid, SkeletonTeamRow } from "@/components/Skeleton";
+import { SkeletonBlock, SkeletonKpiGrid, SkeletonTeamRow } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
 import { useBiazini } from "@/context/BiaziniContext";
+import { DEMO_ACCOUNTS } from "@/lib/api";
 import { resolveVehicleImageSource } from "@/data/seed-vehicles";
 import { calculateFinancingEstimate } from "@/lib/financing";
 import {
@@ -248,15 +249,15 @@ export default function EquipeScreen() {
 
     if (res.ok) {
       hapticSuccess();
-      showToast("Acesso liberado.", "success");
+      showToast(
+        res.demoMode
+          ? "API offline · acesso liberado em modo demo."
+          : "Acesso liberado pela API.",
+        res.demoMode ? "warning" : "success"
+      );
       return;
     }
-    showToast(
-      res.demoMode
-        ? "Servidor offline. Use o modo Demonstração abaixo."
-        : res.error || "Credenciais inválidas.",
-      res.demoMode ? "warning" : "danger"
-    );
+    showToast(res.error || "Credenciais inválidas.", res.demoMode ? "warning" : "danger");
   }
 
   async function handleStatusChange(id: string, brandName: string, nextStatus: VehicleStatus) {
@@ -440,9 +441,16 @@ export default function EquipeScreen() {
               >
                 <Ionicons name="lock-closed-outline" size={17} color="#FFFFFF" />
                 <AppText weight="extrabold" style={styles.primaryBtnText}>
-                  {authLoading ? "Entrando..." : "Entrar no painel"}
+                  {authLoading ? "Conectando na API..." : "Entrar no painel"}
                 </AppText>
               </Pressable>
+
+              {authLoading && (
+                <View style={{ gap: 6, marginTop: 4 }}>
+                  <SkeletonBlock height={10} width="72%" />
+                  <SkeletonBlock height={10} width="46%" />
+                </View>
+              )}
             </View>
 
             <View style={styles.card}>
@@ -454,10 +462,15 @@ export default function EquipeScreen() {
               </AppText>
               <View style={styles.demoRow}>
                 <Pressable
-                  onPress={() => {
+                  disabled={authLoading}
+                  onPress={async () => {
                     hapticImpactLight();
-                    void enterDemoRole("vendedor");
-                    showToast("Modo demonstração: Vendedor", "default");
+                    setEmail(DEMO_ACCOUNTS.vendedor.email);
+                    setPassword(DEMO_ACCOUNTS.vendedor.password);
+                    setAuthLoading(true);
+                    await enterDemoRole("vendedor");
+                    setAuthLoading(false);
+                    showToast("Conectado como Vendedor.", "success");
                   }}
                   style={styles.demoBtn}
                 >
@@ -467,10 +480,15 @@ export default function EquipeScreen() {
                   </AppText>
                 </Pressable>
                 <Pressable
-                  onPress={() => {
+                  disabled={authLoading}
+                  onPress={async () => {
                     hapticImpactLight();
-                    void enterDemoRole("admin");
-                    showToast("Modo demonstração: Admin", "default");
+                    setEmail(DEMO_ACCOUNTS.admin.email);
+                    setPassword(DEMO_ACCOUNTS.admin.password);
+                    setAuthLoading(true);
+                    await enterDemoRole("admin");
+                    setAuthLoading(false);
+                    showToast("Conectado como Administrador.", "success");
                   }}
                   style={styles.demoBtnDark}
                 >
