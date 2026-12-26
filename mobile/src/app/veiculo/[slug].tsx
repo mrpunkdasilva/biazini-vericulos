@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { AppText } from "@/components/AppText";
 import { BrandMark } from "@/components/BrandMark";
+import { SkeletonDetail } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
 import { VehicleCard } from "@/components/VehicleCard";
 import { useBiazini } from "@/context/BiaziniContext";
@@ -34,7 +35,7 @@ export default function VehicleDetailScreen() {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { showToast } = useToast();
-  const { vehicles, apiBaseUrl, toggleFavorite, isFavorite } = useBiazini();
+  const { vehicles, apiBaseUrl, loadingVehicles, toggleFavorite, isFavorite } = useBiazini();
 
   const [photoIndex, setPhotoIndex] = useState(0);
   const [selectedTerm, setSelectedTerm] = useState<FinancingTerm>(48);
@@ -52,6 +53,14 @@ export default function VehicleDetailScreen() {
       })
       .slice(0, 4);
   }, [vehicles, vehicle]);
+
+  if (!vehicle && loadingVehicles) {
+    return (
+      <ScrollView style={styles.root}>
+        <SkeletonDetail />
+      </ScrollView>
+    );
+  }
 
   if (!vehicle) {
     return (

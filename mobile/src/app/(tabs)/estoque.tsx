@@ -350,7 +350,7 @@ export default function EstoqueScreen() {
       <FlatList
         style={styles.container}
         contentContainerStyle={styles.listContent}
-        data={loadingVehicles && vehicles.length === 0 ? [] : filtered}
+        data={loadingVehicles ? [] : filtered}
         keyExtractor={keyExtractor}
         renderItem={renderVehicleItem}
         keyboardDismissMode="on-drag"
@@ -398,7 +398,7 @@ export default function EstoqueScreen() {
           ) : undefined
         }
         ListEmptyComponent={
-          loadingVehicles && vehicles.length === 0 ? (
+          loadingVehicles ? (
             <View>
               <SkeletonCard />
               <SkeletonCard />

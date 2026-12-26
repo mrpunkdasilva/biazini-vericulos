@@ -143,7 +143,7 @@ export function BiaziniProvider({ children }: { children: React.ReactNode }) {
   const [apiBaseUrl, setApiBaseUrlState] = useState(DEFAULT_API_URL);
   const [vehicles, setVehicles] = useState<Vehicle[]>(SEED_VEHICLES);
   const [leads, setLeads] = useState<LeadItem[]>([]);
-  const [loadingVehicles, setLoadingVehicles] = useState(false);
+  const [loadingVehicles, setLoadingVehicles] = useState(true);
   const [isOfflineFallback, setIsOfflineFallback] = useState(false);
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [compareIds, setCompareIds] = useState<string[]>([]);

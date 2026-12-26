@@ -347,8 +347,8 @@ export default function VitrineScreen() {
             </Pressable>
           </View>
 
-          {loadingVehicles && featured.length === 0 ? (
-            <View style={[styles.carouselRow, { flexDirection: "row" }]}>
+          {loadingVehicles ? (
+            <View style={[styles.carouselRow, { flexDirection: "row", gap: 12 }]}>
               <SkeletonCard variant="compact" />
               <SkeletonCard variant="compact" />
             </View>

@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { AppText } from "@/components/AppText";
 import { BrandMark } from "@/components/BrandMark";
+import { SkeletonKpiGrid, SkeletonTeamRow } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
 import { useBiazini } from "@/context/BiaziniContext";
 import { resolveVehicleImageSource } from "@/data/seed-vehicles";
@@ -646,7 +647,10 @@ export default function EquipeScreen() {
       >
         {/* Admin KPIs */}
         {session.role === "admin" && activeTab === "patio" && (
-          <View style={styles.kpiGrid}>
+          loadingVehicles ? (
+            <SkeletonKpiGrid />
+          ) : (
+            <View style={styles.kpiGrid}>
             <LinearGradient
               colors={["#09090B", "#1F0A0A"]}
               style={styles.kpiDark}
@@ -680,6 +684,7 @@ export default function EquipeScreen() {
               </View>
             </View>
           </View>
+          )
         )}
 
         {/* PATIO TAB */}
@@ -733,7 +738,13 @@ export default function EquipeScreen() {
               })}
             </ScrollView>
 
-            {filteredPatio.map((v) => {
+            {loadingVehicles ? (
+              <>
+                <SkeletonTeamRow />
+                <SkeletonTeamRow />
+                <SkeletonTeamRow />
+              </>
+            ) : filteredPatio.map((v) => {
               const img = resolveVehicleImageSource(v.images[0], apiBaseUrl);
               const est = calculateFinancingEstimate({
                 vehiclePrice: v.price,

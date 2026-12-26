@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { AppText } from "@/components/AppText";
 import { BrandMark } from "@/components/BrandMark";
+import { SkeletonSimulator } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
 import { useBiazini } from "@/context/BiaziniContext";
 import { resolveVehicleImageSource } from "@/data/seed-vehicles";
@@ -42,7 +43,7 @@ export default function SimularScreen() {
   const { slug } = useLocalSearchParams<{ slug?: string }>();
   const insets = useSafeAreaInsets();
   const { showToast } = useToast();
-  const { vehicles, apiBaseUrl } = useBiazini();
+  const { vehicles, apiBaseUrl, loadingVehicles } = useBiazini();
 
   const activeVehicles = useMemo(
     () => vehicles.filter((v) => v.status !== "vendido"),
@@ -177,6 +178,10 @@ export default function SimularScreen() {
         showsVerticalScrollIndicator={false}
         keyboardDismissMode="on-drag"
       >
+        {loadingVehicles ? (
+          <SkeletonSimulator />
+        ) : (
+        <>
         {/* Visual Vehicle Selector */}
         <AppText weight="extrabold" style={styles.sectionLabel}>
           1. Escolha o seminovo
@@ -477,6 +482,8 @@ export default function SimularScreen() {
             Não solicitamos CPF no app (LGPD). Valores estimativos para referência inicial.
           </AppText>
         </View>
+        </>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );
