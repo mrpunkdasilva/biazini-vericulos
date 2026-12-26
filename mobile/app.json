@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "Biazini Veículos",
+    "slug": "biazini-veiculos",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.jpeg",
+    "scheme": "biazini",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "br.com.biaziniveiculos.app"
+    },
+    "android": {
+      "package": "br.com.biaziniveiculos.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#09090B",
+        "foregroundImage": "./assets/images/icon.jpeg"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#09090B",
+          "image": "./assets/images/logo.jpeg",
+          "imageWidth": 220
+        }
+      ],
+      "expo-secure-store",
+      "expo-image-picker",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

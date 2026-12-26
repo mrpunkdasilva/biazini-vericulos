@@ -1,0 +1,204 @@
+import { SEED_VEHICLES } from "@/data/seed-vehicles";
+import type {
+  LeadItem,
+  LeadStatus,
+  SessionInfo,
+  Vehicle,
+  VehicleStatus,
+} from "@/lib/types";
+
+export const DEFAULT_API_URL =
+  process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:3101";
+
+async function fetchJson<T>(
+  url: string,
+  init?: RequestInit
+): Promise<{ ok: boolean; status: number; data: T }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const response = await fetch(url, {
+      ...init,
+      credentials: "include",
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/json",
+        ...(init?.headers ?? {}),
+      },
+    });
+    const data = (await response.json().catch(() => ({}))) as T;
+    return { ok: response.ok, status: response.status, data };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function apiFetchVehicles(
+  apiBaseUrl: string,
+  includeSold = false
+): Promise<{ vehicles: Vehicle[]; offline: boolean }> {
+  try {
+    const query = includeSold ? "?includeSold=true" : "";
+    const res = await fetchJson<{ vehicles?: Vehicle[] }>(
+      `${apiBaseUrl}/api/vehicles${query}`
+    );
+    if (res.ok && Array.isArray(res.data.vehicles)) {
+      return { vehicles: res.data.vehicles, offline: false };
+    }
+  } catch {
+    // Fallback to offline demo catalog when server is unreachable.
+  }
+
+  return {
+    vehicles: includeSold
+      ? SEED_VEHICLES
+      : SEED_VEHICLES.filter((v) => v.status !== "vendido"),
+    offline: true,
+  };
+}
+
+export async function apiLogin(
+  apiBaseUrl: string,
+  email: string,
+  password: string
+): Promise<{ ok: boolean; session?: SessionInfo; error?: string; offline?: boolean }> {
+  try {
+    const res = await fetchJson<{
+      ok?: boolean;
+      role?: "admin" | "vendedor";
+      name?: string;
+      email?: string;
+      error?: string;
+    }>(`${apiBaseUrl}/api/auth/login`, {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    });
+
+    if (res.ok && res.data.role) {
+      return {
+        ok: true,
+        session: {
+          email: res.data.email ?? email,
+          name: res.data.name ?? email.split("@")[0],
+          role: res.data.role,
+          exp: Date.now() + 8 * 60 * 60 * 1000,
+        },
+      };
+    }
+
+    return { ok: false, error: res.data.error ?? "Credenciais inválidas." };
+  } catch {
+    return { ok: false, offline: true, error: "Servidor indisponível no momento." };
+  }
+}
+
+export async function apiLogout(apiBaseUrl: string): Promise<void> {
+  try {
+    await fetchJson(`${apiBaseUrl}/api/auth/logout`, { method: "POST" });
+  } catch {
+    // Ignore network errors on logout.
+  }
+}
+
+export async function apiUpdateVehicleStatus(
+  apiBaseUrl: string,
+  id: string,
+  status: VehicleStatus
+): Promise<{ ok: boolean; vehicle?: Vehicle; error?: string; offline?: boolean }> {
+  try {
+    const res = await fetchJson<{ vehicle?: Vehicle; error?: string }>(
+      `${apiBaseUrl}/api/vehicles/${id}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      }
+    );
+    if (res.ok && res.data.vehicle) {
+      return { ok: true, vehicle: res.data.vehicle };
+    }
+    return { ok: false, error: res.data.error ?? "Não foi possível atualizar o status." };
+  } catch {
+    return { ok: false, offline: true, error: "Modo offline." };
+  }
+}
+
+export async function apiCreateVehicle(
+  apiBaseUrl: string,
+  payload: Partial<Vehicle>
+): Promise<{ ok: boolean; vehicle?: Vehicle; error?: string; offline?: boolean }> {
+  try {
+    const res = await fetchJson<{ vehicle?: Vehicle; error?: string }>(
+      `${apiBaseUrl}/api/vehicles`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    );
+    if (res.ok && res.data.vehicle) {
+      return { ok: true, vehicle: res.data.vehicle };
+    }
+    return { ok: false, error: res.data.error ?? "Não foi possível cadastrar o veículo." };
+  } catch {
+    return { ok: false, offline: true, error: "Modo offline." };
+  }
+}
+
+export async function apiFetchLeads(
+  apiBaseUrl: string
+): Promise<{ leads: LeadItem[]; offline: boolean }> {
+  try {
+    const res = await fetchJson<{ leads?: LeadItem[] }>(`${apiBaseUrl}/api/leads`);
+    if (res.ok && Array.isArray(res.data.leads)) {
+      return { leads: res.data.leads, offline: false };
+    }
+  } catch {
+    // Fallback below
+  }
+  return { leads: [], offline: true };
+}
+
+export async function apiCreateLead(
+  apiBaseUrl: string,
+  payload: {
+    firstName: string;
+    contactPhone?: string;
+    interest: string;
+    hasTradeIn: "Não" | "Sim";
+    downPaymentHint?: string;
+    vehicleId?: string;
+    vehicleLabel?: string;
+    source: LeadItem["source"];
+  }
+): Promise<{ ok: boolean; lead?: LeadItem }> {
+  try {
+    const res = await fetchJson<{ lead?: LeadItem }>(`${apiBaseUrl}/api/leads`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    if (res.ok && res.data.lead) {
+      return { ok: true, lead: res.data.lead };
+    }
+  } catch {
+    // Silently ignore if offline.
+  }
+  return { ok: false };
+}
+
+export async function apiUpdateLead(
+  apiBaseUrl: string,
+  id: string,
+  patch: { status?: LeadStatus; notes?: string }
+): Promise<{ ok: boolean; lead?: LeadItem }> {
+  try {
+    const res = await fetchJson<{ lead?: LeadItem }>(`${apiBaseUrl}/api/leads/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    });
+    if (res.ok && res.data.lead) {
+      return { ok: true, lead: res.data.lead };
+    }
+  } catch {
+    // Offline fallback handled in context.
+  }
+  return { ok: false };
+}
