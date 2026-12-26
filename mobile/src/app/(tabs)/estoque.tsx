@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { AppText } from "@/components/AppText";
 import { CompareModal } from "@/components/CompareModal";
+import { SkeletonCard } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
 import { VehicleCard } from "@/components/VehicleCard";
 import { useBiazini } from "@/context/BiaziniContext";
@@ -125,6 +126,63 @@ export default function EstoqueScreen() {
   );
 
   const activeFilterCount = countActiveAdvancedFilters(filters);
+
+  const removableChips = useMemo(() => {
+    const chips: Array<{ key: string; label: string; onRemove: () => void }> = [];
+    if (filters.onlyFavorites) {
+      chips.push({
+        key: "fav",
+        label: "Favoritos",
+        onRemove: () => setFilters((p) => ({ ...p, onlyFavorites: false })),
+      });
+    }
+    if (filters.brand !== "Todas") {
+      chips.push({
+        key: "brand",
+        label: `Marca: ${filters.brand}`,
+        onRemove: () => setFilters((p) => ({ ...p, brand: "Todas" })),
+      });
+    }
+    if (filters.category !== "Todas") {
+      chips.push({
+        key: "cat",
+        label: filters.category,
+        onRemove: () => setFilters((p) => ({ ...p, category: "Todas" })),
+      });
+    }
+    if (filters.priceRange !== "all") {
+      const label =
+        PRICE_RANGES.find((r) => r.id === filters.priceRange)?.label ?? filters.priceRange;
+      chips.push({
+        key: "price",
+        label,
+        onRemove: () => setFilters((p) => ({ ...p, priceRange: "all" })),
+      });
+    }
+    if (filters.transmission !== "Todos") {
+      chips.push({
+        key: "tr",
+        label: filters.transmission,
+        onRemove: () => setFilters((p) => ({ ...p, transmission: "Todos" })),
+      });
+    }
+    if (filters.fuel !== "Todos") {
+      chips.push({
+        key: "fuel",
+        label: filters.fuel,
+        onRemove: () => setFilters((p) => ({ ...p, fuel: "Todos" })),
+      });
+    }
+    if (filters.sortBy !== "featured") {
+      const label = SORT_OPTIONS.find((s) => s.id === filters.sortBy)?.label ?? "";
+      chips.push({
+        key: "sort",
+        label: `Ordem: ${label}`,
+        onRemove: () => setFilters((p) => ({ ...p, sortBy: "featured" })),
+      });
+    }
+    return chips;
+  }, [filters]);
 
   function handleToggleFav(id: string) {
     const added = toggleFavorite(id);
@@ -276,24 +334,43 @@ export default function EstoqueScreen() {
           />
         }
       >
-        {(activeFilterCount > 0 || filters.search.trim().length > 0) && (
-          <View style={styles.activeBar}>
-            <AppText weight="medium" style={styles.activeBarText}>
-              {filters.onlyFavorites
-                ? "Mostrando seus favoritos"
-                : `Ordenado por ${
-                    SORT_OPTIONS.find((s) => s.id === filters.sortBy)?.label ?? "Destaques"
-                  }`}
-            </AppText>
-            <Pressable onPress={resetFilters}>
-              <AppText weight="bold" style={styles.clearLink}>
-                Limpar filtros
-              </AppText>
-            </Pressable>
+        {(removableChips.length > 0 || filters.search.trim().length > 0) && (
+          <View style={styles.activeBarWrap}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.activeChipsRow}
+            >
+              {removableChips.map((chip) => (
+                <Pressable
+                  key={chip.key}
+                  onPress={() => {
+                    hapticSelection();
+                    chip.onRemove();
+                  }}
+                  style={styles.removableChip}
+                >
+                  <AppText weight="bold" style={styles.removableChipText}>
+                    {chip.label}
+                  </AppText>
+                  <Ionicons name="close" size={13} color={BIAZINI_COLORS.primaryDark} />
+                </Pressable>
+              ))}
+              <Pressable onPress={resetFilters} style={styles.clearAllBtn}>
+                <AppText weight="bold" style={styles.clearLink}>
+                  Limpar tudo
+                </AppText>
+              </Pressable>
+            </ScrollView>
           </View>
         )}
 
-        {filtered.length === 0 ? (
+        {loadingVehicles && vehicles.length === 0 ? (
+          <>
+            <SkeletonCard />
+            <SkeletonCard />
+          </>
+        ) : filtered.length === 0 ? (
           <View style={styles.emptyBox}>
             <View style={styles.emptyIcon}>
               <Ionicons
@@ -627,16 +704,32 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 96,
   },
-  activeBar: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+  activeBarWrap: {
     marginBottom: 12,
-    paddingHorizontal: 2,
   },
-  activeBarText: {
+  activeChipsRow: {
+    gap: 8,
+    alignItems: "center",
+    paddingRight: 8,
+  },
+  removableChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: BIAZINI_COLORS.primarySoft,
+    borderWidth: 1,
+    borderColor: BIAZINI_COLORS.primaryBorder,
+    borderRadius: BIAZINI_RADIUS.pill,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+  },
+  removableChipText: {
     fontSize: 12,
-    color: BIAZINI_COLORS.muted,
+    color: BIAZINI_COLORS.primaryDark,
+  },
+  clearAllBtn: {
+    paddingHorizontal: 6,
+    paddingVertical: 6,
   },
   clearLink: {
     fontSize: 12,

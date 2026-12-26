@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import {
+  apiCreateLead,
   apiCreateVehicle,
   apiFetchLeads,
   apiFetchVehicles,
@@ -122,6 +123,16 @@ interface BiaziniContextValue {
   logout: () => Promise<void>;
   updateVehicleStatus: (id: string, status: VehicleStatus) => Promise<boolean>;
   createVehicle: (payload: Partial<Vehicle>) => Promise<{ ok: boolean; error?: string }>;
+  createLead: (payload: {
+    firstName: string;
+    contactPhone?: string;
+    interest: string;
+    hasTradeIn: "Não" | "Sim";
+    downPaymentHint?: string;
+    vehicleId?: string;
+    vehicleLabel?: string;
+    source: LeadItem["source"];
+  }) => Promise<void>;
   updateLeadStatus: (id: string, status: LeadStatus) => Promise<void>;
 }
 
@@ -338,6 +349,35 @@ export function BiaziniProvider({ children }: { children: React.ReactNode }) {
     [apiBaseUrl]
   );
 
+  const createLead = useCallback(
+    async (payload: {
+      firstName: string;
+      contactPhone?: string;
+      interest: string;
+      hasTradeIn: "Não" | "Sim";
+      downPaymentHint?: string;
+      vehicleId?: string;
+      vehicleLabel?: string;
+      source: LeadItem["source"];
+    }) => {
+      const res = await apiCreateLead(apiBaseUrl, payload);
+      if (res.ok && res.lead) {
+        setLeads((prev) => [res.lead!, ...prev]);
+        return;
+      }
+      const now = new Date().toISOString();
+      const localLead: LeadItem = {
+        id: `local-lead-${Date.now()}`,
+        ...payload,
+        status: "novo",
+        createdAt: now,
+        updatedAt: now,
+      };
+      setLeads((prev) => [localLead, ...prev]);
+    },
+    [apiBaseUrl]
+  );
+
   const updateLeadStatus = useCallback(
     async (id: string, status: LeadStatus) => {
       const res = await apiUpdateLead(apiBaseUrl, id, { status });
@@ -378,6 +418,7 @@ export function BiaziniProvider({ children }: { children: React.ReactNode }) {
         logout,
         updateVehicleStatus,
         createVehicle,
+        createLead,
         updateLeadStatus,
       }}
     >

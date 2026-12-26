@@ -15,6 +15,7 @@ import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { AppText } from "@/components/AppText";
+import { SkeletonCard } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
 import { VehicleCard } from "@/components/VehicleCard";
 import { useBiazini } from "@/context/BiaziniContext";
@@ -42,6 +43,25 @@ const CATEGORY_SHORTCUTS: Array<{
   { id: "Utilitário", label: "Utilitário", icon: "cube-outline" },
 ];
 
+const FAQ_ITEMS = [
+  {
+    q: "Posso simular financiamento antes de escolher um carro?",
+    a: "Sim. Use a pré-simulação rápida informando a faixa de valor desejada e nossa equipe retorna no WhatsApp com as opções do pátio que cabem no seu perfil.",
+  },
+  {
+    q: "A Biazini aceita meu carro usado na troca?",
+    a: "Sim. Sinalize que possui veículo na troca e envie modelo, ano e quilometragem para agilizar a pré-avaliação desde o primeiro contato.",
+  },
+  {
+    q: "Quais cidades a loja atende além de Franco da Rocha?",
+    a: "Atendemos compradores de Franco da Rocha, Francisco Morato, Caieiras, Mairiporã e toda a Grande São Paulo.",
+  },
+  {
+    q: "Qual o horário de atendimento presencial?",
+    a: "De segunda a sexta, das 09h às 18h, e aos sábados, das 09h às 14h, na Rua Doutor Hamilton Prado, 801 — Centro.",
+  },
+] as const;
+
 export default function VitrineScreen() {
   const insets = useSafeAreaInsets();
   const { showToast } = useToast();
@@ -59,6 +79,7 @@ export default function VitrineScreen() {
 
   const [quickSearch, setQuickSearch] = useState("");
   const [simModalOpen, setSimModalOpen] = useState(false);
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
   // Quick simulation modal fields
   const [name, setName] = useState("");
@@ -315,17 +336,24 @@ export default function VitrineScreen() {
             decelerationRate="fast"
             contentContainerStyle={styles.carouselRow}
           >
-            {featured.map((vehicle) => (
-              <VehicleCard
-                key={vehicle.id}
-                variant="compact"
-                vehicle={vehicle}
-                apiBaseUrl={apiBaseUrl}
-                isFavorite={isFavorite(vehicle.id)}
-                onToggleFavorite={() => handleToggleFav(vehicle.id)}
-                onPress={() => router.push(`/veiculo/${vehicle.slug}`)}
-              />
-            ))}
+            {loadingVehicles && featured.length === 0 ? (
+              <>
+                <SkeletonCard variant="compact" />
+                <SkeletonCard variant="compact" />
+              </>
+            ) : (
+              featured.map((vehicle) => (
+                <VehicleCard
+                  key={vehicle.id}
+                  variant="compact"
+                  vehicle={vehicle}
+                  apiBaseUrl={apiBaseUrl}
+                  isFavorite={isFavorite(vehicle.id)}
+                  onToggleFavorite={() => handleToggleFav(vehicle.id)}
+                  onPress={() => router.push(`/veiculo/${vehicle.slug}`)}
+                />
+              ))
+            )}
           </ScrollView>
         </View>
 
@@ -349,12 +377,25 @@ export default function VitrineScreen() {
               <Pressable
                 onPress={() => {
                   hapticImpactLight();
+                  setHasTradeIn("Não");
                   setSimModalOpen(true);
                 }}
                 style={styles.simBannerBtn}
               >
                 <AppText weight="extrabold" style={styles.simBannerBtnText}>
                   Simular agora
+                </AppText>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  hapticImpactLight();
+                  setHasTradeIn("Sim");
+                  setSimModalOpen(true);
+                }}
+                style={styles.simBannerBtnGhost}
+              >
+                <AppText weight="bold" style={styles.simBannerBtnGhostText}>
+                  Avaliar troca
                 </AppText>
               </Pressable>
             </View>
@@ -382,6 +423,42 @@ export default function VitrineScreen() {
               title="Negociação direta com a loja"
               description="Atendimento humano sem robôs, direto com quem decide no pátio."
             />
+          </View>
+        </View>
+
+        {/* FAQ Accordion */}
+        <View style={styles.section}>
+          <AppText weight="extrabold" style={[styles.sectionTitle, styles.padX]}>
+            Dúvidas frequentes
+          </AppText>
+          <View style={[styles.faqList, styles.padX]}>
+            {FAQ_ITEMS.map((item, idx) => {
+              const isOpen = openFaqIndex === idx;
+              return (
+                <Pressable
+                  key={item.q}
+                  onPress={() => {
+                    hapticSelection();
+                    setOpenFaqIndex(isOpen ? null : idx);
+                  }}
+                  style={styles.faqCard}
+                >
+                  <View style={styles.faqHeader}>
+                    <AppText weight="bold" style={styles.faqQuestion}>
+                      {item.q}
+                    </AppText>
+                    <Ionicons
+                      name={isOpen ? "chevron-up" : "chevron-down"}
+                      size={18}
+                      color={BIAZINI_COLORS.muted}
+                    />
+                  </View>
+                  {isOpen && (
+                    <AppText style={styles.faqAnswer}>{item.a}</AppText>
+                  )}
+                </Pressable>
+              );
+            })}
           </View>
         </View>
 
@@ -817,6 +894,7 @@ const styles = StyleSheet.create({
   },
   simBannerActions: {
     flexDirection: "row",
+    gap: 8,
   },
   simBannerBtn: {
     backgroundColor: "#FFFFFF",
@@ -827,6 +905,46 @@ const styles = StyleSheet.create({
   simBannerBtnText: {
     color: BIAZINI_COLORS.primaryDark,
     fontSize: 13,
+  },
+  simBannerBtnGhost: {
+    backgroundColor: "rgba(255,255,255,0.16)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.3)",
+    paddingHorizontal: 15,
+    paddingVertical: 11,
+    borderRadius: BIAZINI_RADIUS.md,
+  },
+  simBannerBtnGhostText: {
+    color: "#FFFFFF",
+    fontSize: 13,
+  },
+  faqList: {
+    gap: 8,
+  },
+  faqCard: {
+    backgroundColor: BIAZINI_COLORS.surface,
+    borderRadius: BIAZINI_RADIUS.lg,
+    borderWidth: 1,
+    borderColor: BIAZINI_COLORS.borderSubtle,
+    padding: 14,
+    gap: 8,
+  },
+  faqHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+  faqQuestion: {
+    flex: 1,
+    fontSize: 13,
+    color: BIAZINI_COLORS.foreground,
+    lineHeight: 18,
+  },
+  faqAnswer: {
+    fontSize: 12,
+    color: BIAZINI_COLORS.muted,
+    lineHeight: 18,
   },
   trustList: {
     gap: 10,

@@ -2,10 +2,12 @@ import React, { useMemo, useState } from "react";
 import {
   KeyboardAvoidingView,
   Linking,
+  Modal,
   Platform,
   Pressable,
   RefreshControl,
   ScrollView,
+  Share,
   StyleSheet,
   TextInput,
   View,
@@ -22,7 +24,13 @@ import { useToast } from "@/components/Toast";
 import { useBiazini } from "@/context/BiaziniContext";
 import { resolveVehicleImageSource } from "@/data/seed-vehicles";
 import { calculateFinancingEstimate } from "@/lib/financing";
-import { formatKm, formatPriceBRL } from "@/lib/format";
+import {
+  formatCurrencyInput,
+  formatKm,
+  formatNumberInput,
+  formatPriceBRL,
+  parseDigits,
+} from "@/lib/format";
 import { hapticImpactLight, hapticSelection, hapticSuccess } from "@/lib/haptics";
 import type {
   LeadStatus,
@@ -116,6 +124,7 @@ export default function EquipeScreen() {
     refreshData,
     updateVehicleStatus,
     createVehicle,
+    createLead,
     updateLeadStatus,
   } = useBiazini();
 
@@ -128,6 +137,16 @@ export default function EquipeScreen() {
 
   const [activeTab, setActiveTab] = useState<"patio" | "leads" | "novo">("patio");
   const [patioSearch, setPatioSearch] = useState("");
+  const [patioStatusFilter, setPatioStatusFilter] = useState<"todos" | VehicleStatus>("todos");
+  const [leadStatusFilter, setLeadStatusFilter] = useState<"todos" | LeadStatus>("todos");
+
+  // Quick counter lead modal
+  const [newLeadOpen, setNewLeadOpen] = useState(false);
+  const [leadFirstName, setLeadFirstName] = useState("");
+  const [leadPhone, setLeadPhone] = useState("");
+  const [leadInterest, setLeadInterest] = useState("");
+  const [leadTradeIn, setLeadTradeIn] = useState<"Não" | "Sim">("Não");
+  const [leadDownPayment, setLeadDownPayment] = useState("");
 
   // New vehicle form (Admin only)
   const [brand, setBrand] = useState("");
@@ -155,11 +174,60 @@ export default function EquipeScreen() {
 
   const filteredPatio = useMemo(() => {
     const q = patioSearch.trim().toLowerCase();
-    if (!q) return vehicles;
-    return vehicles.filter((v) =>
-      `${v.brand} ${v.model} ${v.version} ${v.year} ${v.color}`.toLowerCase().includes(q)
-    );
-  }, [vehicles, patioSearch]);
+    return vehicles.filter((v) => {
+      if (patioStatusFilter !== "todos" && v.status !== patioStatusFilter) return false;
+      if (!q) return true;
+      return `${v.brand} ${v.model} ${v.version} ${v.year} ${v.color}`
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [vehicles, patioSearch, patioStatusFilter]);
+
+  const filteredLeads = useMemo(() => {
+    if (leadStatusFilter === "todos") return leads;
+    return leads.filter((l) => l.status === leadStatusFilter);
+  }, [leads, leadStatusFilter]);
+
+  async function handleShareProposal(v: (typeof vehicles)[number]) {
+    const est = calculateFinancingEstimate({
+      vehiclePrice: v.price,
+      downPayment: Math.round(v.price * 0.2),
+      months: 48,
+    });
+    hapticSelection();
+    await Share.share({
+      message: [
+        `${v.brand} ${v.model} ${v.version} (${v.year})`,
+        `${formatKm(v.km)} · ${v.transmission} · ${v.fuel} · ${v.color}`,
+        `Valor à vista: ${formatPriceBRL(v.price)}`,
+        `Estimativa 48x (20% entrada): ~${formatPriceBRL(est.estimatedInstallment)}/mês`,
+        `Biazini Veículos — Franco da Rocha, SP`,
+      ].join("\n"),
+    });
+  }
+
+  async function handleCreateCounterLead() {
+    if (!leadFirstName.trim() || !leadInterest.trim()) {
+      showToast("Informe nome do cliente e interesse.", "warning");
+      return;
+    }
+    await createLead({
+      firstName: leadFirstName.trim(),
+      contactPhone: leadPhone.trim() || undefined,
+      interest: leadInterest.trim(),
+      hasTradeIn: leadTradeIn,
+      downPaymentHint: leadDownPayment.trim() || undefined,
+      source: "balcao_vendedor",
+    });
+    hapticSuccess();
+    setLeadFirstName("");
+    setLeadPhone("");
+    setLeadInterest("");
+    setLeadDownPayment("");
+    setLeadTradeIn("Não");
+    setNewLeadOpen(false);
+    showToast("Atendimento de balcão registrado.", "success");
+  }
 
   async function handleSaveApiUrl() {
     await setApiBaseUrl(serverUrlInput);
@@ -242,8 +310,8 @@ export default function EquipeScreen() {
       model: model.trim(),
       version: version.trim(),
       year: year.trim() || "2022/2022",
-      km: Number(kmText.replace(/\D/g, "")) || 0,
-      price: Number(priceText.replace(/\D/g, "")) || 0,
+      km: parseDigits(kmText),
+      price: parseDigits(priceText),
       color: color.trim() || "Prata",
       highlight: highlight.trim() || undefined,
       category,
@@ -628,6 +696,43 @@ export default function EquipeScreen() {
               />
             </View>
 
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.filterPillsRow}
+            >
+              {(
+                [
+                  { id: "todos", label: "Todos" },
+                  { id: "disponivel", label: "Disponíveis" },
+                  { id: "reservado", label: "Reservados" },
+                  { id: "vendido", label: "Vendidos" },
+                ] as const
+              ).map((item) => {
+                const active = patioStatusFilter === item.id;
+                return (
+                  <Pressable
+                    key={item.id}
+                    onPress={() => {
+                      hapticSelection();
+                      setPatioStatusFilter(item.id);
+                    }}
+                    style={[styles.filterPill, active && styles.filterPillActive]}
+                  >
+                    <AppText
+                      weight="bold"
+                      style={[
+                        styles.filterPillText,
+                        active && styles.filterPillTextActive,
+                      ]}
+                    >
+                      {item.label}
+                    </AppText>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
             {filteredPatio.map((v) => {
               const img = resolveVehicleImageSource(v.images[0], apiBaseUrl);
               const est = calculateFinancingEstimate({
@@ -662,11 +767,18 @@ export default function EquipeScreen() {
                         </AppText>
                       </AppText>
                     </View>
-                    <Ionicons
-                      name="chevron-forward"
-                      size={18}
-                      color={BIAZINI_COLORS.mutedLight}
-                    />
+                    <Pressable
+                      onPress={() => void handleShareProposal(v)}
+                      style={styles.shareRowBtn}
+                      hitSlop={6}
+                      accessibilityLabel={`Compartilhar ficha de ${v.brand} ${v.model}`}
+                    >
+                      <Ionicons
+                        name="share-outline"
+                        size={17}
+                        color={BIAZINI_COLORS.foreground}
+                      />
+                    </Pressable>
                   </Pressable>
 
                   <View style={styles.statusRow}>
@@ -706,14 +818,67 @@ export default function EquipeScreen() {
         {/* LEADS TAB */}
         {activeTab === "leads" && (
           <>
-            {leads.length === 0 ? (
+            <View style={styles.leadsTopBar}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.filterPillsRow}
+              >
+                {(
+                  [
+                    { id: "todos", label: "Todos" },
+                    { id: "novo", label: "Novos" },
+                    { id: "em_atendimento", label: "Em atend." },
+                    { id: "proposta_enviada", label: "Proposta" },
+                    { id: "fechado", label: "Fechados" },
+                  ] as const
+                ).map((item) => {
+                  const active = leadStatusFilter === item.id;
+                  return (
+                    <Pressable
+                      key={item.id}
+                      onPress={() => {
+                        hapticSelection();
+                        setLeadStatusFilter(item.id);
+                      }}
+                      style={[styles.filterPill, active && styles.filterPillActive]}
+                    >
+                      <AppText
+                        weight="bold"
+                        style={[
+                          styles.filterPillText,
+                          active && styles.filterPillTextActive,
+                        ]}
+                      >
+                        {item.label}
+                      </AppText>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+
+              <Pressable
+                onPress={() => {
+                  hapticImpactLight();
+                  setNewLeadOpen(true);
+                }}
+                style={styles.addLeadBtn}
+              >
+                <Ionicons name="add" size={16} color="#FFFFFF" />
+                <AppText weight="bold" style={styles.addLeadText}>
+                  Novo atendimento de balcão
+                </AppText>
+              </Pressable>
+            </View>
+
+            {filteredLeads.length === 0 ? (
               <View style={styles.card}>
                 <AppText style={styles.subtitle}>
-                  Nenhum atendimento na fila ainda.
+                  Nenhum atendimento encontrado neste filtro.
                 </AppText>
               </View>
             ) : (
-              leads.map((lead) => {
+              filteredLeads.map((lead) => {
                 const meta = LEAD_STATUS_META[lead.status] ?? LEAD_STATUS_META.novo;
                 const cleanPhone = (lead.contactPhone ?? "").replace(/\D/g, "");
                 return (
@@ -905,8 +1070,10 @@ export default function EquipeScreen() {
                 <TextInput
                   style={styles.input}
                   keyboardType="numeric"
-                  value={kmText}
-                  onChangeText={setKmText}
+                  value={formatNumberInput(parseDigits(kmText))}
+                  onChangeText={(raw) => setKmText(String(parseDigits(raw)))}
+                  placeholder="42.000"
+                  placeholderTextColor={BIAZINI_COLORS.mutedLight}
                 />
               </View>
               <View style={{ flex: 1 }}>
@@ -916,8 +1083,10 @@ export default function EquipeScreen() {
                 <TextInput
                   style={styles.input}
                   keyboardType="numeric"
-                  value={priceText}
-                  onChangeText={setPriceText}
+                  value={formatCurrencyInput(parseDigits(priceText))}
+                  onChangeText={(raw) => setPriceText(String(parseDigits(raw)))}
+                  placeholder="R$ 64.900"
+                  placeholderTextColor={BIAZINI_COLORS.mutedLight}
                 />
               </View>
             </View>
@@ -1004,6 +1173,115 @@ export default function EquipeScreen() {
           </View>
         )}
       </ScrollView>
+
+      {/* Register Counter Lead Modal */}
+      <Modal
+        visible={newLeadOpen}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setNewLeadOpen(false)}
+      >
+        <View style={styles.root}>
+          <View style={styles.modalHeader}>
+            <View>
+              <AppText weight="extrabold" style={styles.cardTitle}>
+                Novo atendimento de balcão
+              </AppText>
+              <AppText style={styles.subtitle}>
+                Registre interessados da loja física ou WhatsApp
+              </AppText>
+            </View>
+            <Pressable
+              onPress={() => setNewLeadOpen(false)}
+              style={styles.modalCloseBtn}
+            >
+              <Ionicons name="close" size={20} color={BIAZINI_COLORS.foreground} />
+            </Pressable>
+          </View>
+
+          <ScrollView contentContainerStyle={styles.content}>
+            <View style={styles.card}>
+              <AppText weight="bold" style={styles.inputLabel}>
+                Primeiro nome do cliente *
+              </AppText>
+              <TextInput
+                style={styles.input}
+                value={leadFirstName}
+                onChangeText={setLeadFirstName}
+                placeholder="Ex.: Roberto"
+                placeholderTextColor={BIAZINI_COLORS.mutedLight}
+              />
+
+              <AppText weight="bold" style={styles.inputLabel}>
+                WhatsApp / Telefone (opcional)
+              </AppText>
+              <TextInput
+                style={styles.input}
+                keyboardType="phone-pad"
+                value={leadPhone}
+                onChangeText={setLeadPhone}
+                placeholder="(11) 99999-0000"
+                placeholderTextColor={BIAZINI_COLORS.mutedLight}
+              />
+
+              <AppText weight="bold" style={styles.inputLabel}>
+                Interesse *
+              </AppText>
+              <TextInput
+                style={styles.input}
+                value={leadInterest}
+                onChangeText={setLeadInterest}
+                placeholder="Ex.: SUV automático até R$ 80 mil"
+                placeholderTextColor={BIAZINI_COLORS.mutedLight}
+              />
+
+              <AppText weight="bold" style={styles.inputLabel}>
+                Carro na troca?
+              </AppText>
+              <View style={styles.statusRow}>
+                {(["Não", "Sim"] as const).map((opt) => (
+                  <Pressable
+                    key={opt}
+                    onPress={() => setLeadTradeIn(opt)}
+                    style={[styles.statusChip, leadTradeIn === opt && styles.darkChipActive]}
+                  >
+                    <AppText
+                      weight="bold"
+                      style={[
+                        styles.statusChipText,
+                        leadTradeIn === opt && { color: "#FFFFFF" },
+                      ]}
+                    >
+                      {opt}
+                    </AppText>
+                  </Pressable>
+                ))}
+              </View>
+
+              <AppText weight="bold" style={styles.inputLabel}>
+                Entrada aproximada
+              </AppText>
+              <TextInput
+                style={styles.input}
+                value={leadDownPayment}
+                onChangeText={setLeadDownPayment}
+                placeholder="Ex.: R$ 15.000"
+                placeholderTextColor={BIAZINI_COLORS.mutedLight}
+              />
+
+              <Pressable
+                onPress={() => void handleCreateCounterLead()}
+                style={styles.primaryBtn}
+              >
+                <Ionicons name="checkmark-circle-outline" size={18} color="#FFFFFF" />
+                <AppText weight="extrabold" style={styles.primaryBtnText}>
+                  Salvar atendimento
+                </AppText>
+              </Pressable>
+            </View>
+          </ScrollView>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -1497,5 +1775,69 @@ const styles = StyleSheet.create({
   twoCols: {
     flexDirection: "row",
     gap: 8,
+  },
+  filterPillsRow: {
+    gap: 7,
+    paddingVertical: 2,
+  },
+  filterPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: BIAZINI_RADIUS.pill,
+    borderWidth: 1,
+    borderColor: BIAZINI_COLORS.border,
+    backgroundColor: BIAZINI_COLORS.surface,
+  },
+  filterPillActive: {
+    backgroundColor: BIAZINI_COLORS.surfaceDark,
+    borderColor: BIAZINI_COLORS.surfaceDark,
+  },
+  filterPillText: {
+    fontSize: 12,
+    color: BIAZINI_COLORS.foreground,
+  },
+  filterPillTextActive: {
+    color: "#FFFFFF",
+  },
+  shareRowBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: BIAZINI_COLORS.background,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  leadsTopBar: {
+    gap: 10,
+  },
+  addLeadBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    backgroundColor: BIAZINI_COLORS.primary,
+    borderRadius: BIAZINI_RADIUS.md,
+    paddingVertical: 11,
+  },
+  addLeadText: {
+    color: "#FFFFFF",
+    fontSize: 13,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: 16,
+    backgroundColor: BIAZINI_COLORS.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: BIAZINI_COLORS.border,
+  },
+  modalCloseBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: BIAZINI_COLORS.background,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

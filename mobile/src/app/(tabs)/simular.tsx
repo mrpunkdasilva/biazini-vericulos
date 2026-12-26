@@ -26,7 +26,7 @@ import {
   FINANCING_TERMS,
   type FinancingTerm,
 } from "@/lib/financing";
-import { formatPriceBRL } from "@/lib/format";
+import { formatCurrencyInput, formatPriceBRL, parseDigits } from "@/lib/format";
 import { hapticImpactLight, hapticSelection, hapticSuccess } from "@/lib/haptics";
 import { buildFinancingMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 import {
@@ -78,7 +78,7 @@ export default function SimularScreen() {
     [activeVehicles, selectedId]
   );
 
-  const downPaymentNumber = Number(downPaymentText.replace(/\D/g, "")) || 0;
+  const downPaymentNumber = parseDigits(downPaymentText);
 
   const estimate = useMemo(() => {
     if (!vehicle) return null;
@@ -88,6 +88,17 @@ export default function SimularScreen() {
       months,
     });
   }, [vehicle, downPaymentNumber, months]);
+
+  const termComparison = useMemo(() => {
+    if (!vehicle) return [];
+    return FINANCING_TERMS.map((term) =>
+      calculateFinancingEstimate({
+        vehiclePrice: vehicle.price,
+        downPayment: downPaymentNumber,
+        months: term,
+      })
+    );
+  }, [vehicle, downPaymentNumber]);
 
   function adjustDownPayment(delta: number) {
     if (!vehicle) return;
@@ -282,9 +293,9 @@ export default function SimularScreen() {
             <TextInput
               style={[styles.input, styles.stepperInput]}
               keyboardType="numeric"
-              value={downPaymentText}
-              onChangeText={setDownPaymentText}
-              placeholder="0"
+              value={formatCurrencyInput(downPaymentNumber)}
+              onChangeText={(raw) => setDownPaymentText(String(parseDigits(raw)))}
+              placeholder="R$ 0"
               placeholderTextColor={BIAZINI_COLORS.mutedLight}
             />
             <Pressable
@@ -344,6 +355,41 @@ export default function SimularScreen() {
                     style={[styles.termBtnText, active && styles.termBtnTextActive]}
                   >
                     {term}x
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {/* Term comparison matrix */}
+          <View style={styles.compareGrid}>
+            {termComparison.map((row) => {
+              const selected = row.months === months;
+              return (
+                <Pressable
+                  key={row.months}
+                  onPress={() => {
+                    hapticSelection();
+                    setMonths(row.months);
+                  }}
+                  style={[styles.compareCell, selected && styles.compareCellActive]}
+                >
+                  <AppText
+                    weight="bold"
+                    style={[styles.compareTerm, selected && { color: "#FCA5A5" }]}
+                  >
+                    {row.months}x
+                  </AppText>
+                  <AppText
+                    weight="extrabold"
+                    style={[styles.compareInstallment, selected && { color: "#FFFFFF" }]}
+                  >
+                    {formatPriceBRL(row.estimatedInstallment)}
+                  </AppText>
+                  <AppText
+                    style={[styles.compareTotal, selected && { color: "#D4D4D8" }]}
+                  >
+                    total {formatPriceBRL(row.totalPayable)}
                   </AppText>
                 </Pressable>
               );
@@ -671,6 +717,38 @@ const styles = StyleSheet.create({
   },
   termBtnTextActive: {
     color: "#FFFFFF",
+  },
+  compareGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginTop: 4,
+  },
+  compareCell: {
+    width: "48.5%",
+    flexGrow: 1,
+    backgroundColor: BIAZINI_COLORS.surfaceMuted,
+    borderWidth: 1,
+    borderColor: BIAZINI_COLORS.borderSubtle,
+    borderRadius: BIAZINI_RADIUS.md,
+    padding: 10,
+    gap: 2,
+  },
+  compareCellActive: {
+    backgroundColor: BIAZINI_COLORS.surfaceDark,
+    borderColor: BIAZINI_COLORS.primary,
+  },
+  compareTerm: {
+    fontSize: 11,
+    color: BIAZINI_COLORS.primary,
+  },
+  compareInstallment: {
+    fontSize: 15,
+    color: BIAZINI_COLORS.foreground,
+  },
+  compareTotal: {
+    fontSize: 10,
+    color: BIAZINI_COLORS.muted,
   },
   submitBtn: {
     marginTop: 6,

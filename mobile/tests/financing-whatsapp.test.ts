@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { calculateFinancingEstimate } from "../src/lib/financing";
-import { formatKm, formatPriceBRL } from "../src/lib/format";
+import {
+  formatCurrencyInput,
+  formatKm,
+  formatNumberInput,
+  formatPriceBRL,
+  parseDigits,
+} from "../src/lib/format";
 import { buildFinancingMessage, buildSimulationMessage } from "../src/lib/whatsapp";
 
 describe("Biazini mobile helpers", () => {
@@ -23,9 +29,13 @@ describe("Biazini mobile helpers", () => {
     expect(paidInFull.estimatedInstallment).toBe(0);
   });
 
-  it("formats BRL currency and km values", () => {
+  it("formats BRL currency, km values, and masked numeric inputs", () => {
     expect(formatPriceBRL(62900)).toContain("62.900");
     expect(formatKm(41000)).toBe("41.000 km");
+    expect(parseDigits("R$ 15.000")).toBe(15000);
+    expect(formatCurrencyInput(15000)).toBe("R$ 15.000");
+    expect(formatCurrencyInput(0)).toBe("");
+    expect(formatNumberInput(42000)).toBe("42.000");
   });
 
   it("builds WhatsApp messages for quick simulation and financing", () => {
