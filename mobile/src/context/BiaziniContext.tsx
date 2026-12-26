@@ -1,6 +1,7 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
+import { SEED_VEHICLES } from "@/data/seed-vehicles";
 import {
   apiCreateLead,
   apiCreateVehicle,
@@ -140,9 +141,9 @@ const BiaziniContext = createContext<BiaziniContextValue | null>(null);
 
 export function BiaziniProvider({ children }: { children: React.ReactNode }) {
   const [apiBaseUrl, setApiBaseUrlState] = useState(DEFAULT_API_URL);
-  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [vehicles, setVehicles] = useState<Vehicle[]>(SEED_VEHICLES);
   const [leads, setLeads] = useState<LeadItem[]>([]);
-  const [loadingVehicles, setLoadingVehicles] = useState(true);
+  const [loadingVehicles, setLoadingVehicles] = useState(false);
   const [isOfflineFallback, setIsOfflineFallback] = useState(false);
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [compareIds, setCompareIds] = useState<string[]>([]);
@@ -394,34 +395,61 @@ export function BiaziniProvider({ children }: { children: React.ReactNode }) {
     [apiBaseUrl]
   );
 
+  const contextValue = useMemo<BiaziniContextValue>(
+    () => ({
+      apiBaseUrl,
+      setApiBaseUrl,
+      vehicles,
+      leads,
+      loadingVehicles,
+      isOfflineFallback,
+      session,
+      compareIds,
+      favoriteIds,
+      pendingCatalogPreset,
+      setPendingCatalogPreset,
+      toggleCompare,
+      clearCompare,
+      toggleFavorite,
+      isFavorite,
+      refreshData,
+      login,
+      enterDemoRole,
+      logout,
+      updateVehicleStatus,
+      createVehicle,
+      createLead,
+      updateLeadStatus,
+    }),
+    [
+      apiBaseUrl,
+      setApiBaseUrl,
+      vehicles,
+      leads,
+      loadingVehicles,
+      isOfflineFallback,
+      session,
+      compareIds,
+      favoriteIds,
+      pendingCatalogPreset,
+      setPendingCatalogPreset,
+      toggleCompare,
+      clearCompare,
+      toggleFavorite,
+      isFavorite,
+      refreshData,
+      login,
+      enterDemoRole,
+      logout,
+      updateVehicleStatus,
+      createVehicle,
+      createLead,
+      updateLeadStatus,
+    ]
+  );
+
   return (
-    <BiaziniContext.Provider
-      value={{
-        apiBaseUrl,
-        setApiBaseUrl,
-        vehicles,
-        leads,
-        loadingVehicles,
-        isOfflineFallback,
-        session,
-        compareIds,
-        favoriteIds,
-        pendingCatalogPreset,
-        setPendingCatalogPreset,
-        toggleCompare,
-        clearCompare,
-        toggleFavorite,
-        isFavorite,
-        refreshData,
-        login,
-        enterDemoRole,
-        logout,
-        updateVehicleStatus,
-        createVehicle,
-        createLead,
-        updateLeadStatus,
-      }}
-    >
+    <BiaziniContext.Provider value={contextValue}>
       {children}
     </BiaziniContext.Provider>
   );

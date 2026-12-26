@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
+  FlatList,
   Linking,
   Modal,
   Pressable,
@@ -109,13 +110,30 @@ export default function VitrineScreen() {
     setQuickSearch("");
   }
 
-  function handleToggleFav(id: string) {
-    const added = toggleFavorite(id);
-    showToast(
-      added ? "Veículo salvo nos favoritos." : "Removido dos favoritos.",
-      added ? "success" : "default"
-    );
-  }
+  const handleToggleFav = useCallback(
+    (id: string) => {
+      const added = toggleFavorite(id);
+      showToast(
+        added ? "Veículo salvo nos favoritos." : "Removido dos favoritos.",
+        added ? "success" : "default"
+      );
+    },
+    [showToast, toggleFavorite]
+  );
+
+  const renderFeaturedItem = useCallback(
+    ({ item: vehicle }: { item: (typeof featured)[number] }) => (
+      <VehicleCard
+        variant="compact"
+        vehicle={vehicle}
+        apiBaseUrl={apiBaseUrl}
+        isFavorite={isFavorite(vehicle.id)}
+        onToggleFavorite={() => handleToggleFav(vehicle.id)}
+        onPress={() => router.push(`/veiculo/${vehicle.slug}`)}
+      />
+    ),
+    [apiBaseUrl, handleToggleFav, isFavorite]
+  );
 
   async function handleQuickSimulate() {
     if (!name.trim() || !interest.trim()) {
@@ -329,32 +347,27 @@ export default function VitrineScreen() {
             </Pressable>
           </View>
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            snapToInterval={280}
-            decelerationRate="fast"
-            contentContainerStyle={styles.carouselRow}
-          >
-            {loadingVehicles && featured.length === 0 ? (
-              <>
-                <SkeletonCard variant="compact" />
-                <SkeletonCard variant="compact" />
-              </>
-            ) : (
-              featured.map((vehicle) => (
-                <VehicleCard
-                  key={vehicle.id}
-                  variant="compact"
-                  vehicle={vehicle}
-                  apiBaseUrl={apiBaseUrl}
-                  isFavorite={isFavorite(vehicle.id)}
-                  onToggleFavorite={() => handleToggleFav(vehicle.id)}
-                  onPress={() => router.push(`/veiculo/${vehicle.slug}`)}
-                />
-              ))
-            )}
-          </ScrollView>
+          {loadingVehicles && featured.length === 0 ? (
+            <View style={[styles.carouselRow, { flexDirection: "row" }]}>
+              <SkeletonCard variant="compact" />
+              <SkeletonCard variant="compact" />
+            </View>
+          ) : (
+            <FlatList
+              horizontal
+              data={featured}
+              keyExtractor={(item) => item.id}
+              renderItem={renderFeaturedItem}
+              showsHorizontalScrollIndicator={false}
+              snapToInterval={280}
+              decelerationRate="fast"
+              initialNumToRender={3}
+              maxToRenderPerBatch={3}
+              windowSize={3}
+              ItemSeparatorComponent={() => <View style={{ width: 12 }} />}
+              contentContainerStyle={styles.carouselRow}
+            />
+          )}
         </View>
 
         {/* Quick Simulation Banner */}

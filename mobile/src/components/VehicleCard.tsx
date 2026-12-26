@@ -1,4 +1,4 @@
-import React from "react";
+import React, { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -23,7 +23,7 @@ interface VehicleCardProps {
   onToggleCompare?: () => void;
 }
 
-export function VehicleCard({
+export const VehicleCard = memo(function VehicleCard({
   vehicle,
   apiBaseUrl,
   variant = "full",
@@ -71,7 +71,8 @@ export function VehicleCard({
               source={imageSource}
               style={styles.image}
               contentFit="cover"
-              transition={200}
+              cachePolicy="memory-disk"
+              recyclingKey={vehicle.id}
             />
           ) : (
             <View style={styles.placeholder}>
@@ -161,7 +162,8 @@ export function VehicleCard({
             source={imageSource}
             style={styles.image}
             contentFit="cover"
-            transition={200}
+            cachePolicy="memory-disk"
+            recyclingKey={vehicle.id}
           />
         ) : (
           <View style={styles.placeholder}>
@@ -320,7 +322,7 @@ export function VehicleCard({
       </View>
     </Pressable>
   );
-}
+});
 
 const styles = StyleSheet.create({
   pressed: {

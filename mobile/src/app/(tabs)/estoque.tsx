@@ -1,6 +1,8 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  FlatList,
   Modal,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -184,25 +186,48 @@ export default function EstoqueScreen() {
     return chips;
   }, [filters]);
 
-  function handleToggleFav(id: string) {
-    const added = toggleFavorite(id);
-    showToast(
-      added ? "Salvo nos favoritos." : "Removido dos favoritos.",
-      added ? "success" : "default"
-    );
-  }
+  const handleToggleFav = useCallback(
+    (id: string) => {
+      const added = toggleFavorite(id);
+      showToast(
+        added ? "Salvo nos favoritos." : "Removido dos favoritos.",
+        added ? "success" : "default"
+      );
+    },
+    [showToast, toggleFavorite]
+  );
 
-  function handleToggleCompare(id: string) {
-    const res = toggleCompare(id);
-    if (res.limitReached) {
-      showToast("Limite de 3 veículos no comparador.", "warning");
-      return;
-    }
-    showToast(
-      res.added ? "Adicionado ao comparador." : "Removido do comparador.",
-      "default"
-    );
-  }
+  const handleToggleCompare = useCallback(
+    (id: string) => {
+      const res = toggleCompare(id);
+      if (res.limitReached) {
+        showToast("Limite de 3 veículos no comparador.", "warning");
+        return;
+      }
+      showToast(
+        res.added ? "Adicionado ao comparador." : "Removido do comparador.",
+        "default"
+      );
+    },
+    [showToast, toggleCompare]
+  );
+
+  const keyExtractor = useCallback((item: (typeof filtered)[number]) => item.id, []);
+
+  const renderVehicleItem = useCallback(
+    ({ item: vehicle }: { item: (typeof filtered)[number] }) => (
+      <VehicleCard
+        vehicle={vehicle}
+        apiBaseUrl={apiBaseUrl}
+        isFavorite={isFavorite(vehicle.id)}
+        isCompared={compareIds.includes(vehicle.id)}
+        onToggleFavorite={() => handleToggleFav(vehicle.id)}
+        onToggleCompare={() => handleToggleCompare(vehicle.id)}
+        onPress={() => router.push(`/veiculo/${vehicle.slug}`)}
+      />
+    ),
+    [apiBaseUrl, compareIds, handleToggleCompare, handleToggleFav, isFavorite]
+  );
 
   function resetFilters() {
     hapticSelection();
@@ -322,10 +347,17 @@ export default function EstoqueScreen() {
         </ScrollView>
       </View>
 
-      <ScrollView
+      <FlatList
         style={styles.container}
         contentContainerStyle={styles.listContent}
+        data={loadingVehicles && vehicles.length === 0 ? [] : filtered}
+        keyExtractor={keyExtractor}
+        renderItem={renderVehicleItem}
         keyboardDismissMode="on-drag"
+        initialNumToRender={4}
+        maxToRenderPerBatch={4}
+        windowSize={5}
+        removeClippedSubviews={Platform.OS === "android"}
         refreshControl={
           <RefreshControl
             refreshing={loadingVehicles}
@@ -333,83 +365,72 @@ export default function EstoqueScreen() {
             tintColor={BIAZINI_COLORS.primary}
           />
         }
-      >
-        {(removableChips.length > 0 || filters.search.trim().length > 0) && (
-          <View style={styles.activeBarWrap}>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.activeChipsRow}
-            >
-              {removableChips.map((chip) => (
-                <Pressable
-                  key={chip.key}
-                  onPress={() => {
-                    hapticSelection();
-                    chip.onRemove();
-                  }}
-                  style={styles.removableChip}
-                >
-                  <AppText weight="bold" style={styles.removableChipText}>
-                    {chip.label}
+        ListHeaderComponent={
+          removableChips.length > 0 || filters.search.trim().length > 0 ? (
+            <View style={styles.activeBarWrap}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.activeChipsRow}
+              >
+                {removableChips.map((chip) => (
+                  <Pressable
+                    key={chip.key}
+                    onPress={() => {
+                      hapticSelection();
+                      chip.onRemove();
+                    }}
+                    style={styles.removableChip}
+                  >
+                    <AppText weight="bold" style={styles.removableChipText}>
+                      {chip.label}
+                    </AppText>
+                    <Ionicons name="close" size={13} color={BIAZINI_COLORS.primaryDark} />
+                  </Pressable>
+                ))}
+                <Pressable onPress={resetFilters} style={styles.clearAllBtn}>
+                  <AppText weight="bold" style={styles.clearLink}>
+                    Limpar tudo
                   </AppText>
-                  <Ionicons name="close" size={13} color={BIAZINI_COLORS.primaryDark} />
                 </Pressable>
-              ))}
-              <Pressable onPress={resetFilters} style={styles.clearAllBtn}>
-                <AppText weight="bold" style={styles.clearLink}>
-                  Limpar tudo
+              </ScrollView>
+            </View>
+          ) : undefined
+        }
+        ListEmptyComponent={
+          loadingVehicles && vehicles.length === 0 ? (
+            <View>
+              <SkeletonCard />
+              <SkeletonCard />
+            </View>
+          ) : (
+            <View style={styles.emptyBox}>
+              <View style={styles.emptyIcon}>
+                <Ionicons
+                  name={filters.onlyFavorites ? "heart-outline" : "car-outline"}
+                  size={30}
+                  color={BIAZINI_COLORS.primary}
+                />
+              </View>
+              <AppText weight="extrabold" style={styles.emptyTitle}>
+                {filters.onlyFavorites
+                  ? "Nenhum favorito salvo ainda"
+                  : "Nenhum veículo encontrado"}
+              </AppText>
+              <AppText style={styles.emptySub}>
+                {filters.onlyFavorites
+                  ? "Toque no coração de qualquer carro para guardar aqui."
+                  : "Ajuste ou limpe os filtros para ver todo o estoque disponível."}
+              </AppText>
+              <Pressable onPress={resetFilters} style={styles.emptyBtn}>
+                <AppText weight="bold" style={styles.emptyBtnText}>
+                  Ver todo o pátio
                 </AppText>
               </Pressable>
-            </ScrollView>
-          </View>
-        )}
-
-        {loadingVehicles && vehicles.length === 0 ? (
-          <>
-            <SkeletonCard />
-            <SkeletonCard />
-          </>
-        ) : filtered.length === 0 ? (
-          <View style={styles.emptyBox}>
-            <View style={styles.emptyIcon}>
-              <Ionicons
-                name={filters.onlyFavorites ? "heart-outline" : "car-outline"}
-                size={30}
-                color={BIAZINI_COLORS.primary}
-              />
             </View>
-            <AppText weight="extrabold" style={styles.emptyTitle}>
-              {filters.onlyFavorites
-                ? "Nenhum favorito salvo ainda"
-                : "Nenhum veículo encontrado"}
-            </AppText>
-            <AppText style={styles.emptySub}>
-              {filters.onlyFavorites
-                ? "Toque no coração de qualquer carro para guardar aqui."
-                : "Ajuste ou limpe os filtros para ver todo o estoque disponível."}
-            </AppText>
-            <Pressable onPress={resetFilters} style={styles.emptyBtn}>
-              <AppText weight="bold" style={styles.emptyBtnText}>
-                Ver todo o pátio
-              </AppText>
-            </Pressable>
-          </View>
-        ) : (
-          filtered.map((vehicle) => (
-            <VehicleCard
-              key={vehicle.id}
-              vehicle={vehicle}
-              apiBaseUrl={apiBaseUrl}
-              isFavorite={isFavorite(vehicle.id)}
-              isCompared={compareIds.includes(vehicle.id)}
-              onToggleFavorite={() => handleToggleFav(vehicle.id)}
-              onToggleCompare={() => handleToggleCompare(vehicle.id)}
-              onPress={() => router.push(`/veiculo/${vehicle.slug}`)}
-            />
-          ))
-        )}
-      </ScrollView>
+          )
+        }
+      />
 
       {comparedVehicles.length > 0 && (
         <Pressable

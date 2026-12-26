@@ -748,7 +748,12 @@ export default function EquipeScreen() {
                   >
                     <View style={styles.vThumb}>
                       {img ? (
-                        <Image source={img} style={styles.vThumbImg} contentFit="cover" />
+                        <Image
+                          source={img}
+                          style={styles.vThumbImg}
+                          contentFit="cover"
+                          cachePolicy="memory-disk"
+                        />
                       ) : (
                         <BrandMark brand={v.brand} size="sm" />
                       )}

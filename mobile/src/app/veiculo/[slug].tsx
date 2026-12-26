@@ -131,7 +131,12 @@ export default function VehicleDetailScreen() {
               return (
                 <View key={`${img}-${idx}`} style={[styles.slide, { width }]}>
                   {source ? (
-                    <Image source={source} style={styles.image} contentFit="cover" />
+                    <Image
+                      source={source}
+                      style={styles.image}
+                      contentFit="cover"
+                      cachePolicy="memory-disk"
+                    />
                   ) : (
                     <View style={styles.placeholder}>
                       <BrandMark brand={vehicle.brand} size="lg" />

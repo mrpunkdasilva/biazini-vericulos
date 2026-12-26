@@ -15,7 +15,7 @@ async function fetchJson<T>(
   init?: RequestInit
 ): Promise<{ ok: boolean; status: number; data: T }> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5000);
+  const timer = setTimeout(() => controller.abort(), 1800);
   try {
     const response = await fetch(url, {
       ...init,

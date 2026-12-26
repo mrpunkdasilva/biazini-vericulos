@@ -201,7 +201,12 @@ export default function SimularScreen() {
               >
                 <View style={styles.vChipMedia}>
                   {img ? (
-                    <Image source={img} style={styles.vChipImg} contentFit="cover" />
+                    <Image
+                      source={img}
+                      style={styles.vChipImg}
+                      contentFit="cover"
+                      cachePolicy="memory-disk"
+                    />
                   ) : (
                     <View style={styles.vChipPlaceholder}>
                       <BrandMark brand={item.brand} size="sm" />
