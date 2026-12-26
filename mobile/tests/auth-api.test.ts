@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("expo-constants", () => ({
+  default: { expoConfig: {} },
+}));
+
 vi.mock("@/data/seed-vehicles", () => ({
   SEED_VEHICLES: [],
 }));

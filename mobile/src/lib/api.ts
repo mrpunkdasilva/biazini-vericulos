@@ -1,3 +1,4 @@
+import Constants from "expo-constants";
 import { SEED_VEHICLES } from "@/data/seed-vehicles";
 import type {
   LeadItem,
@@ -7,15 +8,29 @@ import type {
   VehicleStatus,
 } from "@/lib/types";
 
-export const DEFAULT_API_URL =
-  process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:3101";
+function resolveDefaultApiUrl(): string {
+  const fromEnv = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/$/, "");
+  if (fromEnv) return fromEnv;
+
+  const hostUri = Constants.expoConfig?.hostUri;
+  if (hostUri) {
+    const host = hostUri.split(":")[0];
+    if (host && host !== "localhost" && host !== "127.0.0.1") {
+      return `http://${host}:3101`;
+    }
+  }
+
+  return "http://localhost:3101";
+}
+
+export const DEFAULT_API_URL = resolveDefaultApiUrl();
 
 async function fetchJson<T>(
   url: string,
   init?: RequestInit
 ): Promise<{ ok: boolean; status: number; data: T }> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 1800);
+  const timer = setTimeout(() => controller.abort(), 3500);
   try {
     const response = await fetch(url, {
       ...init,
