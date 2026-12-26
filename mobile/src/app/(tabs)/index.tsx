@@ -846,18 +846,19 @@ const styles = StyleSheet.create({
   },
   categoryRow: {
     paddingHorizontal: 16,
+    paddingVertical: 4,
     gap: 10,
   },
   catCard: {
-    width: 78,
+    minWidth: 86,
+    paddingHorizontal: 10,
     backgroundColor: BIAZINI_COLORS.surface,
     borderRadius: BIAZINI_RADIUS.lg,
     paddingVertical: 12,
     alignItems: "center",
     gap: 7,
     borderWidth: 1,
-    borderColor: BIAZINI_COLORS.borderSubtle,
-    ...BIAZINI_SHADOWS.card,
+    borderColor: BIAZINI_COLORS.border,
   },
   catIconWrap: {
     width: 40,
@@ -873,8 +874,8 @@ const styles = StyleSheet.create({
   },
   carouselRow: {
     paddingHorizontal: 16,
+    paddingVertical: 4,
     gap: 12,
-    paddingBottom: 4,
   },
   simBanner: {
     marginTop: 22,
@@ -925,7 +926,7 @@ const styles = StyleSheet.create({
     backgroundColor: BIAZINI_COLORS.surface,
     borderRadius: BIAZINI_RADIUS.lg,
     borderWidth: 1,
-    borderColor: BIAZINI_COLORS.borderSubtle,
+    borderColor: BIAZINI_COLORS.border,
     padding: 14,
     gap: 8,
   },
@@ -957,7 +958,7 @@ const styles = StyleSheet.create({
     borderRadius: BIAZINI_RADIUS.lg,
     padding: 14,
     borderWidth: 1,
-    borderColor: BIAZINI_COLORS.borderSubtle,
+    borderColor: BIAZINI_COLORS.border,
   },
   trustIcon: {
     width: 38,
@@ -984,8 +985,7 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 12,
     borderWidth: 1,
-    borderColor: BIAZINI_COLORS.borderSubtle,
-    ...BIAZINI_SHADOWS.card,
+    borderColor: BIAZINI_COLORS.border,
   },
   storeHeader: {
     flexDirection: "row",

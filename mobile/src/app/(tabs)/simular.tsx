@@ -630,7 +630,7 @@ const styles = StyleSheet.create({
     backgroundColor: BIAZINI_COLORS.surface,
     borderRadius: BIAZINI_RADIUS.xl,
     borderWidth: 1,
-    borderColor: BIAZINI_COLORS.borderSubtle,
+    borderColor: BIAZINI_COLORS.border,
     padding: 16,
     gap: 10,
     ...BIAZINI_SHADOWS.card,
